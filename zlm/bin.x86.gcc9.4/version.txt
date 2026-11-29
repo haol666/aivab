@@ -1,1 +1,1 @@
-ZLMediaKit(2025/05/11 master) build
+ZLMediaKit(5db25916ab258ff9069fc5eea8427458d5288f23) build, OpenSSL 3.5.9 static, glibc>=2.35

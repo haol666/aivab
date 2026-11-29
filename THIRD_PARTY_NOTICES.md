@@ -33,8 +33,8 @@
 
 | 组件 | 许可 | 说明 |
 |---|---|---|
-| ZLMediaKit（含 `zlm/bin.*` 预编译件） | MIT | 上游 `zlm/THIRD_PARTY_LICENSES` 声明：ZLM(MIT) / OpenSSL(OpenSSL License, Apache-2.0) / libsrtp(BSD-3-Clause) |
-| OpenSSL 1.1.1（随 ZLM 预编译件分发） | OpenSSL/SSLeay | 许可无碍，但 **1.1.1 分支已 EOL**，无安全更新，建议自编升级至 3.x |
+| ZLMediaKit（`zlm/bin.x86.gcc9.4` 已由本仓库自源码重编，commit `5db25916`） | MIT | 上游 `zlm/THIRD_PARTY_LICENSES` 声明：ZLM(MIT) / OpenSSL / libsrtp(BSD-3-Clause) |
+| OpenSSL 3.5.9（**静态链接**进 `rebucca_zlm`） | Apache-2.0 | 已由 1.1.1（EOL）升级；运行期无 `libssl`/`libcrypto` 动态依赖，保留 OpenSSL 许可声明即可 |
 | libsrtp2 | BSD-3-Clause | 保留版权声明 |
 | FFmpeg（运行时按 PATH 调用，不随 Python 包分发） | LGPL-2.1+ / **GPL-2.0+（若启用 --enable-gpl）** | 交付时若随镜像/整机分发，必须选用 LGPL 构建，或提供 GPL 构建对应源码获取方式（如 Debian 源站） |
 

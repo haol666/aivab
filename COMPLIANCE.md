@@ -49,11 +49,33 @@ apt-get install -y fonts-noto-cjk
 # 然后保持 config.json 的 fontPath 为空，让其自动发现
 ```
 
+## 4.1 ZLMediaKit 重编（OpenSSL 3 静态链接）
+
+上游 ZLMediaKit **没有任何 release / tag / 预编译产物**（已核实：GitHub releases 与 tags 均为空），原 `zlm/bin.*` 是厂商 2025/05/11 自编的 master 构建，链接已 EOL 的 OpenSSL 1.1.1。本分支改为自建：
+
+| 项 | 取值 |
+|---|---|
+| 源码 | `ZLMediaKit/ZLMediaKit` @ `5db25916ab258ff9069fc5eea8427458d5288f23`（2026-11-25） |
+| OpenSSL | `openssl-3.5.9` 源码编译，`no-shared`（静态 `libssl.a`/`libcrypto.a`） |
+| 构建选项 | `ENABLE_WEBRTC=ON`、`ENABLE_OPENSSL=ON`、`ENABLE_PLAYER=ON`、`ENABLE_RTPPROXY=ON`、`ENABLE_MP4=ON`、`ENABLE_HLS=ON`；**`ENABLE_SRT=OFF`、`ENABLE_FFMPEG=OFF`、`ENABLE_TESTS=OFF`** |
+| RPATH | `$ORIGIN`（bin 目录内自寻依赖，不再需要把目录塞进 `LD_LIBRARY_PATH`） |
+| 产物 | `zlm/bin.x86.gcc9.4/rebucca_zlm`（14.8 MB，`100755`）、`libsrtp2.so.1`（Ubuntu 22.04 2.4.2，随包附带）、`version.txt` |
+| 校验 | `readelf -d` 只剩 `libc.so.6` / `ld-linux-x86-64.so.2`；`strings` 含 `OpenSSL 3.5.9 29 Sep 2026`；冒烟日志出现 `ZLMediaKit(git hash:5db2591...)`、RTSP `:10554` 与 RTMP `:10935` 监听 |
+
+**与厂商版的差异（均为已知、可控）**
+
+1. `ENABLE_SRT=OFF`：原 `config.ini` 中 `srt.port=0`（本就没启用），运行日志会出现 5 条 `unknow config: srt.*` 警告，无害。若将来要开 SRT，需重编并加 `-DENABLE_SRT=ON`（依赖 libsrt）。
+2. `ENABLE_FFMPEG=OFF`：厂商版同样未随包附带 libavcodec，rebucca 的录像走自身 ffmpeg 子进程（`app/recording/manager.py`），不依赖 ZLM 的转码能力。
+3. **运行环境要求提升到 glibc ≥ 2.35 / libstdc++（GCC 11）**：构建机为 ubuntu-22.04，旧版是 gcc9.4 环境。Ubuntu 22.04+/Debian 12+/麒麟 V10 SP3 以上满足；CentOS 7 / Ubuntu 20.04 不满足，需在更老环境重编。
+4. 缺失 `default.pem` 时会有 3 条 `BIO_new_file failed` 警告——原厂商版同样如此，且 `sslport=0`，不影响功能。
+
+**如何复现 / 重编其他架构**：`.github/workflows/build.yml` 的 `zlm-rebuild` job，`workflow_dispatch` 勾选 `zlm=true` 即可；构建结果会自动回写到 `zlm/rebuild-x86` 分支。ARM 版需把 `runs-on` 换成 arm64 runner（或 `dockcross/linux-arm64` 交叉编译），Windows 版需 MSVC 环境，配方相同。
+
 ## 5. 仍需注意（本分支未改动，交付前请自行确认）
 
 | 项 | 说明 |
 |---|---|
-| `zlm/bin.*` 预编译件内含 **OpenSSL 1.1.1** | 许可无碍，但 1.1.1 已 EOL 无安全补丁；政企漏扫/等保会报高危。建议从 ZLMediaKit 源码以 OpenSSL 3.x 自编后替换 |
+| ~~`zlm/bin.*` 内含 OpenSSL 1.1.1~~ **已处理** | `zlm/bin.x86.gcc9.4` 已用 ZLMediaKit 源码（commit `5db25916`）重编：OpenSSL **3.5.9 静态链接**，`readelf -d` 仅剩 `libc`/`ld-linux`，`libssl.so.1.1`/`libcrypto.so.1.1` 已删除。**ARM / Windows 变体仍为厂商原版**，需按同一配方自编（见 §4.1） |
 | **FFmpeg** | 代码按 PATH 调用。**不要**把带 `--enable-gpl` 的构建随镜像/安装包分发；Dockerfile 中用 Debian 发行版 ffmpeg，需随镜像提供其源码获取途径（Debian 源站） |
 | `pyinstaller` GPL-2.0 + bootloader 例外 | 保留可用；不能接受则改 Nuitka(Apache-2.0) 或 venv/容器部署 |
 | `config.json` 内 `safe` / `mediaSecret` 为固定值 | 属安全项非许可项，生产部署请改为随机值 |
