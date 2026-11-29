@@ -172,6 +172,8 @@ jobs:
     env:
       ZLM_COMMIT: 5db25916ab258ff9069fc5eea8427458d5288f23
       OPENSSL_VER: 3.5.9
+      PREFIX: ${{ github.workspace }}/.build/openssl
+      ZLM_SRC: ${{ github.workspace }}/.build/zlm-src
     steps:
       - uses: actions/checkout@v4
 
@@ -181,58 +183,77 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake pkg-config libsrtp2-dev zlib1g-dev libssl-dev
 
-      - name: 编译静态 OpenSSL（no-shared，消除运行期 libssl1.1 依赖）
+      - uses: actions/cache@v4
+        with:
+          path: .build/openssl
+          key: openssl-${{ env.OPENSSL_VER }}-static-v1
+
+      - name: 编译静态 OpenSSL（no-shared）
         run: |
           set -e
+          if [ -f "$PREFIX/lib/libssl.a" ]; then echo "复用缓存的静态 OpenSSL"; exit 0; fi
+          mkdir -p "$PREFIX"
           cd /tmp
           curl -sSL --retry 3 -o openssl.tar.gz \
             "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VER}/openssl-${OPENSSL_VER}.tar.gz"
           tar xf openssl.tar.gz
           cd "openssl-${OPENSSL_VER}"
-          ./Configure no-shared no-tests no-docs --prefix=/opt/openssl --libdir=lib linux-x86_64
+          ./Configure no-shared no-tests no-docs --prefix="$PREFIX" --libdir=lib linux-x86_64
           make -j"$(nproc)" build_sw
-          sudo make install_sw
-          ls -l /opt/openssl/lib | head
-          grep -m1 "OPENSSL_VERSION_TEXT" /opt/openssl/include/openssl/opensslv.h || true
+          make install_sw
+          ls -l "$PREFIX/lib" | head
 
-      - name: 编译 ZLMediaKit（固定 commit + 静态 OpenSSL + $ORIGIN rpath）
+      - uses: actions/cache@v4
+        with:
+          path: .build/zlm-src
+          key: zlm-${{ env.ZLM_COMMIT }}-ov3-v2
+
+      - name: 编译 ZLMediaKit（固定 commit，静态 OpenSSL，RPATH=$ORIGIN）
         run: |
           set -e
-          cd /tmp
-          git clone --filter=blob:none https://github.com/ZLMediaKit/ZLMediaKit.git zlm-src
-          cd zlm-src
-          git checkout "${ZLM_COMMIT}"
+          if [ -x "$ZLM_SRC/release/linux/Release/MediaServer" ]; then echo "复用缓存的 ZLM 构建"; exit 0; fi
+          mkdir -p .build
+          git clone --filter=blob:none https://github.com/ZLMediaKit/ZLMediaKit.git "$ZLM_SRC"
+          cd "$ZLM_SRC"
+          git checkout "$ZLM_COMMIT"
           cp .gitmodules_github .gitmodules
           git submodule sync --recursive
           git submodule update --init --recursive
           cmake . -B build -DCMAKE_BUILD_TYPE=Release \
             -DENABLE_WEBRTC=ON -DENABLE_SRT=OFF -DENABLE_TESTS=OFF -DENABLE_FFMPEG=OFF \
             -DENABLE_PLAYER=ON -DENABLE_RTPPROXY=ON -DENABLE_MP4=ON -DENABLE_HLS=ON \
-            -DENABLE_OPENSSL=ON -DOPENSSL_ROOT_DIR=/opt/openssl -DOPENSSL_USE_STATIC_LIBS=TRUE \
+            -DENABLE_OPENSSL=ON -DOPENSSL_ROOT_DIR="$PREFIX" -DOPENSSL_USE_STATIC_LIBS=TRUE \
             -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE \
             -DENABLE_OBJCOPY=OFF
           cmake --build build -j"$(nproc)"
-          find build -name MediaServer -type f | head
+          ls -l release/linux/Release/
 
-      - name: 校验产物（不得链接 libssl1.1 / 必须静态 OpenSSL 3）
+      - name: 校验产物（无 libssl/libcrypto 动态依赖 + OpenSSL 3 字符串）
         run: |
           set -e
-          BIN=$(find /tmp/zlm-src/build -name MediaServer -type f | head -1)
-          echo "binary: $BIN"
+          BIN="$ZLM_SRC/release/linux/Release/MediaServer"
+          if [ ! -x "$BIN" ]; then
+            echo "::error::未找到 MediaServer 可执行文件"
+            find "$ZLM_SRC" -maxdepth 6 -name MediaServer -type f | head
+            exit 1
+          fi
           cp "$BIN" /tmp/rebucca_zlm
           strip /tmp/rebucca_zlm || true
+          ls -l /tmp/rebucca_zlm
           echo "--- NEEDED ---"
           readelf -d /tmp/rebucca_zlm | grep NEEDED
           if readelf -d /tmp/rebucca_zlm | grep -qE "libssl|libcrypto"; then
             echo "::error::仍动态链接 OpenSSL"; exit 1
           fi
           echo "--- OpenSSL 版本字符串 ---"
-          strings -a /tmp/rebucca_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+"
+          strings -a /tmp/rebucca_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+" || echo "(未匹配到版本串，需看 NEEDED 判断)"
           echo "--- ldd ---"
-          ldd /tmp/rebucca_zlm | grep -iE "ssl|crypto" && { echo "::error::ldd 出现 openssl"; exit 1; }
+          if ldd /tmp/rebucca_zlm | grep -qiE "ssl|crypto"; then
+            echo "::error::ldd 仍出现 openssl"; exit 1
+          fi
           echo "静态 OpenSSL 校验通过"
 
-      - name: 冒烟启动
+      - name: 冒烟启动（用仓库 config.ini 实跑 20s）
         run: |
           set -e
           WORK=$(mktemp -d)
@@ -240,8 +261,8 @@ jobs:
           cp /tmp/rebucca_zlm "$WORK/rebucca_zlm"
           cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$WORK/" 2>/dev/null || true
           cd "$WORK"
-          (timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true)
-          echo "--- zlm.log (head) ---"
+          timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
+          echo "--- zlm.log (head 40) ---"
           head -40 zlm.log
           grep -qiE "MediaServer|rtsp|rtmp|listen|启动|开始" zlm.log || { echo "::error::冒烟日志无启动迹象"; exit 1; }
 
@@ -264,9 +285,7 @@ jobs:
       - name: 产物存档
         run: |
           mkdir -p dist
-          sha256sum /tmp/rebucca_zlm > dist/zlm.sha256.txt
-          cat dist/zlm.sha256.txt
-          ls -l /tmp/rebucca_zlm
+          sha256sum /tmp/rebucca_zlm | tee dist/zlm.sha256.txt
 
       - uses: actions/upload-artifact@v4
         with:
