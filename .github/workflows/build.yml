@@ -10,6 +10,10 @@ on:
         description: "同时构建 Docker 镜像"
         type: boolean
         default: false
+      zlm:
+        description: "重编 ZLMediaKit（OpenSSL 3 静态链接）并回写 zlm/bin.x86.gcc9.4"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -156,3 +160,118 @@ jobs:
           name: rebucca-clean-image-${{ github.sha }}
           path: dist/*.tar.gz
           retention-days: 7
+
+  zlm-rebuild:
+    name: ZLMediaKit 重编（OpenSSL 3 静态链接）
+    needs: license-gate
+    if: github.event_name == 'workflow_dispatch' && inputs.zlm
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      ZLM_COMMIT: 5db25916ab258ff9069fc5eea8427458d5288f23
+      OPENSSL_VER: 3.5.9
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装构建依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config libsrtp2-dev zlib1g-dev libssl-dev
+
+      - name: 编译静态 OpenSSL（no-shared，消除运行期 libssl1.1 依赖）
+        run: |
+          set -e
+          cd /tmp
+          curl -sSL --retry 3 -o openssl.tar.gz \
+            "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VER}/openssl-${OPENSSL_VER}.tar.gz"
+          tar xf openssl.tar.gz
+          cd "openssl-${OPENSSL_VER}"
+          ./Configure no-shared no-tests no-docs --prefix=/opt/openssl --libdir=lib linux-x86_64
+          make -j"$(nproc)" build_sw
+          sudo make install_sw
+          ls -l /opt/openssl/lib | head
+          grep -m1 "OPENSSL_VERSION_TEXT" /opt/openssl/include/openssl/opensslv.h || true
+
+      - name: 编译 ZLMediaKit（固定 commit + 静态 OpenSSL + $ORIGIN rpath）
+        run: |
+          set -e
+          cd /tmp
+          git clone --filter=blob:none https://github.com/ZLMediaKit/ZLMediaKit.git zlm-src
+          cd zlm-src
+          git checkout "${ZLM_COMMIT}"
+          cp .gitmodules_github .gitmodules
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          cmake . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_WEBRTC=ON -DENABLE_SRT=OFF -DENABLE_TESTS=OFF -DENABLE_FFMPEG=OFF \
+            -DENABLE_PLAYER=ON -DENABLE_RTPPROXY=ON -DENABLE_MP4=ON -DENABLE_HLS=ON \
+            -DENABLE_OPENSSL=ON -DOPENSSL_ROOT_DIR=/opt/openssl -DOPENSSL_USE_STATIC_LIBS=TRUE \
+            -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE \
+            -DENABLE_OBJCOPY=OFF
+          cmake --build build -j"$(nproc)"
+          find build -name MediaServer -type f | head
+
+      - name: 校验产物（不得链接 libssl1.1 / 必须静态 OpenSSL 3）
+        run: |
+          set -e
+          BIN=$(find /tmp/zlm-src/build -name MediaServer -type f | head -1)
+          echo "binary: $BIN"
+          cp "$BIN" /tmp/rebucca_zlm
+          strip /tmp/rebucca_zlm || true
+          echo "--- NEEDED ---"
+          readelf -d /tmp/rebucca_zlm | grep NEEDED
+          if readelf -d /tmp/rebucca_zlm | grep -qE "libssl|libcrypto"; then
+            echo "::error::仍动态链接 OpenSSL"; exit 1
+          fi
+          echo "--- OpenSSL 版本字符串 ---"
+          strings -a /tmp/rebucca_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+"
+          echo "--- ldd ---"
+          ldd /tmp/rebucca_zlm | grep -iE "ssl|crypto" && { echo "::error::ldd 出现 openssl"; exit 1; }
+          echo "静态 OpenSSL 校验通过"
+
+      - name: 冒烟启动
+        run: |
+          set -e
+          WORK=$(mktemp -d)
+          cp -r "$GITHUB_WORKSPACE/zlm/bin.x86.gcc9.4/." "$WORK/"
+          cp /tmp/rebucca_zlm "$WORK/rebucca_zlm"
+          cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$WORK/" 2>/dev/null || true
+          cd "$WORK"
+          (timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true)
+          echo "--- zlm.log (head) ---"
+          head -40 zlm.log
+          grep -qiE "MediaServer|rtsp|rtmp|listen|启动|开始" zlm.log || { echo "::error::冒烟日志无启动迹象"; exit 1; }
+
+      - name: 回写二进制到分支 zlm/rebuild-x86
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B zlm/rebuild-x86
+          D="zlm/bin.x86.gcc9.4"
+          cp /tmp/rebucca_zlm "$D/rebucca_zlm"
+          cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$D/libsrtp2.so.1"
+          git rm -f --ignore-unmatch "$D/libssl.so.1.1" "$D/libcrypto.so.1.1"
+          printf 'ZLMediaKit(%s) build, OpenSSL %s static, glibc>=2.35\n' "$ZLM_COMMIT" "$OPENSSL_VER" > "$D/version.txt"
+          ls -l "$D"
+          git add -A "$D"
+          git commit -m "build(zlm): 重编 ZLMediaKit（${ZLM_COMMIT:0:10}, OpenSSL ${OPENSSL_VER} 静态链接，去除 libssl1.1）"
+          git push origin HEAD:zlm/rebuild-x86
+
+      - name: 产物存档
+        run: |
+          mkdir -p dist
+          sha256sum /tmp/rebucca_zlm > dist/zlm.sha256.txt
+          cat dist/zlm.sha256.txt
+          ls -l /tmp/rebucca_zlm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zlm-rebuilt-${{ github.sha }}
+          path: |
+            /tmp/rebucca_zlm
+            dist/zlm.sha256.txt
+          retention-days: 14
