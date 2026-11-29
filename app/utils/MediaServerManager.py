@@ -67,6 +67,9 @@ class MediaServerManager(object):
         if not self._exe_usable(exe) and self._exe_usable(d_exe):
             logger.warning("mediaStartPath=%r 在当前平台不可用，回落到默认 %s", exe or "(空)", d_exe)
             exe = d_exe
+            # exe 换目录后，配置文件同目录优先，避免 exe 与 config 跨平台混用
+            if os.path.isfile(d_cfg):
+                cfg = d_cfg
         if not (cfg and os.path.isfile(cfg)) and os.path.isfile(d_cfg):
             cfg = d_cfg
         return exe, cfg
