@@ -14,6 +14,10 @@ on:
         description: "重编 ZLMediaKit（OpenSSL 3 静态链接）并回写 zlm/bin.x86.gcc9.4"
         type: boolean
         default: false
+      zlm_arm:
+        description: "重编 ARM64 版 ZLMediaKit（OpenSSL 3 静态链接）并回写 zlm/bin.arm.gcc9.4"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -299,6 +303,144 @@ jobs:
           git add -A "$D"
           git commit -m "build(zlm): 重编 ZLMediaKit（${ZLM_COMMIT:0:10}, OpenSSL ${OPENSSL_VER} 静态链接，去除 libssl1.1）"
           git push origin HEAD:zlm/rebuild-x86
+
+      - name: 产物存档
+        run: |
+          mkdir -p dist
+          sha256sum /tmp/rebucca_zlm | tee dist/zlm.sha256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zlm-rebuilt-${{ github.sha }}
+          path: |
+            /tmp/rebucca_zlm
+            dist/zlm.sha256.txt
+          retention-days: 14
+  zlm-rebuild-arm:
+    name: ZLMediaKit 重编 · ARM64（OpenSSL 3 静态链接）
+    needs: license-gate
+    if: github.event_name == 'workflow_dispatch' && inputs.zlm_arm
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      ZLM_COMMIT: 5db25916ab258ff9069fc5eea8427458d5288f23
+      OPENSSL_VER: 3.5.9
+      PREFIX: ${{ github.workspace }}/.build/openssl-arm
+      ZLM_SRC: ${{ github.workspace }}/.build/zlm-src-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装构建依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config libsrtp2-dev zlib1g-dev libssl-dev
+
+      - uses: actions/cache@v4
+        with:
+          path: .build/openssl
+          key: openssl-${{ env.OPENSSL_VER }}-static-v1-arm
+
+      - name: 编译静态 OpenSSL（no-shared）
+        run: |
+          set -e
+          if [ -f "$PREFIX/lib/libssl.a" ]; then echo "复用缓存的静态 OpenSSL"; exit 0; fi
+          mkdir -p "$PREFIX"
+          cd /tmp
+          curl -sSL --retry 3 -o openssl.tar.gz \
+            "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VER}/openssl-${OPENSSL_VER}.tar.gz"
+          tar xf openssl.tar.gz
+          cd "openssl-${OPENSSL_VER}"
+          TGT=$(uname -m); if [ "$TGT" = "aarch64" ]; then TGT=linux-aarch64; else TGT=linux-x86_64; fi
+          echo "OpenSSL target: $TGT"
+          ./Configure no-shared no-tests no-docs --prefix="$PREFIX" --libdir=lib "$TGT"
+          make -j"$(nproc)" build_sw
+          make install_sw
+          ls -l "$PREFIX/lib" | head
+
+      - uses: actions/cache@v4
+        with:
+          path: .build/zlm-src
+          key: zlm-${{ env.ZLM_COMMIT }}-ov3-v2-arm
+
+      - name: 编译 ZLMediaKit（固定 commit，静态 OpenSSL，RPATH=$ORIGIN）
+        run: |
+          set -e
+          if [ -x "$ZLM_SRC/release/linux/Release/MediaServer" ]; then echo "复用缓存的 ZLM 构建"; exit 0; fi
+          mkdir -p .build
+          git clone --filter=blob:none https://github.com/ZLMediaKit/ZLMediaKit.git "$ZLM_SRC"
+          cd "$ZLM_SRC"
+          git checkout "$ZLM_COMMIT"
+          cp .gitmodules_github .gitmodules
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          cmake . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_WEBRTC=ON -DENABLE_SRT=OFF -DENABLE_TESTS=OFF -DENABLE_FFMPEG=OFF \
+            -DENABLE_PLAYER=ON -DENABLE_RTPPROXY=ON -DENABLE_MP4=ON -DENABLE_HLS=ON \
+            -DENABLE_OPENSSL=ON -DOPENSSL_ROOT_DIR="$PREFIX" -DOPENSSL_USE_STATIC_LIBS=TRUE \
+            -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE \
+            -DENABLE_OBJCOPY=OFF
+          cmake --build build -j"$(nproc)"
+          ls -l release/linux/Release/
+
+      - name: 校验产物（无 libssl/libcrypto 动态依赖 + OpenSSL 3 字符串）
+        run: |
+          set -e
+          BIN="$ZLM_SRC/release/linux/Release/MediaServer"
+          if [ ! -x "$BIN" ]; then
+            echo "::error::未找到 MediaServer 可执行文件"
+            find "$ZLM_SRC" -maxdepth 6 -name MediaServer -type f | head
+            exit 1
+          fi
+          cp "$BIN" /tmp/rebucca_zlm
+          strip /tmp/rebucca_zlm || true
+          ls -l /tmp/rebucca_zlm
+          echo "--- NEEDED ---"
+          readelf -d /tmp/rebucca_zlm | grep NEEDED
+          if readelf -d /tmp/rebucca_zlm | grep -qE "libssl|libcrypto"; then
+            echo "::error::仍动态链接 OpenSSL"; exit 1
+          fi
+          echo "--- OpenSSL 版本字符串 ---"
+          strings -a /tmp/rebucca_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+" || echo "(未匹配到版本串，需看 NEEDED 判断)"
+          echo "--- ldd ---"
+          if ldd /tmp/rebucca_zlm | grep -qiE "ssl|crypto"; then
+            echo "::error::ldd 仍出现 openssl"; exit 1
+          fi
+          echo "静态 OpenSSL 校验通过"
+
+      - name: 冒烟启动（用仓库 config.ini 实跑 20s）
+        run: |
+          set -e
+          WORK="$RUNNER_TEMP/zlm-smoke"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+          cp -r "$GITHUB_WORKSPACE/zlm/bin.arm.gcc9.4/." "$WORK/"
+          cp /tmp/rebucca_zlm "$WORK/rebucca_zlm"
+          cp /usr/lib/aarch64-linux-gnu/libsrtp2.so.1 "$WORK/" 2>/dev/null || true
+          chmod +x "$WORK/rebucca_zlm"
+          cd "$WORK"
+          timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
+          echo "--- zlm.log (head 40) ---"
+          head -40 zlm.log
+          grep -qiE "MediaServer|rtsp|rtmp|listen|启动|开始" zlm.log || { echo "::error::冒烟日志无启动迹象"; exit 1; }
+
+      - name: 回写二进制到分支 zlm/rebuild-x86
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B zlm/rebuild-x86
+          D="zlm/bin.arm.gcc9.4"
+          cp /tmp/rebucca_zlm "$D/rebucca_zlm"
+          chmod +x "$D/rebucca_zlm"
+          cp /usr/lib/aarch64-linux-gnu/libsrtp2.so.1 "$D/libsrtp2.so.1"
+          git rm -f --ignore-unmatch "$D/libssl.so.1.1" "$D/libcrypto.so.1.1"
+          printf 'ZLMediaKit(%s) build, OpenSSL %s static, glibc>=2.35\n' "$ZLM_COMMIT" "$OPENSSL_VER" > "$D/version.txt"
+          ls -l "$D"
+          git add -A "$D"
+          git commit -m "build(zlm-arm): 重编 ARM64 ZLMediaKit（${ZLM_COMMIT:0:10}, OpenSSL ${OPENSSL_VER} 静态链接，去除 libssl1.1）"
+          git push origin HEAD:zlm/rebuild-arm
 
       - name: 产物存档
         run: |
