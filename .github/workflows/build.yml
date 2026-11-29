@@ -137,7 +137,7 @@ jobs:
       - name: 启动冒烟
         run: |
           set -e
-          docker run -d --name rebucca-smoke -p 10001:10001 rebucca-clean:${{ github.sha }}
+          docker run -d --name rebucca-smoke -p 10001:10001 -p 10002:10002 rebucca-clean:${{ github.sha }}
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10001/ || true)
             echo "probe #$i -> $code"
@@ -148,6 +148,18 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10001/)
           echo "final status: $code"
           [ "$code" = "200" ] || [ "$code" = "302" ]
+
+          # ZLMediaKit 自检：容器内媒体服务（HTTP API 10002）必须能应答
+          zcode=000
+          for i in $(seq 1 30); do
+            zcode=$(curl -s -o /dev/null -w '%{http_code}' \
+              "http://127.0.0.1:10002/index/api/getServerConfig?secret=aqxY9ps21fyhyKNRyYpGvJCTp1JBeGOM" || true)
+            echo "zlm api probe #$i -> $zcode"
+            if [ "$zcode" = "200" ]; then break; fi
+            sleep 2
+          done
+          docker exec rebucca-smoke sh -c "ls -l zlm/bin.x86.gcc9.4/ && (head -3 log/*.log 2>/dev/null || true)" || true
+          [ "$zcode" = "200" ] || { echo "::error::容器内 ZLMediaKit 未就绪"; exit 1; }
 
       - name: 导出镜像
         run: |
