@@ -21,11 +21,45 @@ class MediaServerManager(object):
         self._proc = None
         self._lock = threading.RLock()
 
+    @staticmethod
+    def _platform_defaults():
+        """按当前操作系统给出 bin 目录默认值。
+
+        config.json 出厂值 mediaStartPath 是 Windows 路径（zlm\\bin.x86.windows10\\...），
+        在 Linux / 容器里会导致媒体服务永远起不来，故此处做平台回落。
+        """
+        try:
+            from django.conf import settings
+            base = str(getattr(settings, "BASE_DIR", "") or "")
+        except Exception:
+            base = ""
+        if not base:
+            base = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        if sys.platform == "win32":
+            d = os.path.join(base, "zlm", "bin.x86.windows10")
+            return os.path.join(d, "rebucca_zlm.exe"), os.path.join(d, "config.ini")
+        for sub in ("bin.x86.gcc9.4", "bin.arm.gcc9.4"):
+            d = os.path.join(base, "zlm", sub)
+            exe = os.path.join(d, "rebucca_zlm")
+            if os.path.isfile(exe):
+                return exe, os.path.join(d, "config.ini")
+        d = os.path.join(base, "zlm", "bin.x86.gcc9.4")
+        return os.path.join(d, "rebucca_zlm"), os.path.join(d, "config.ini")
+
+    def _resolve_platform_defaults(self, exe, cfg):
+        d_exe, d_cfg = self._platform_defaults()
+        if not (exe and os.path.isfile(exe)) and os.path.isfile(d_exe):
+            logger.warning("mediaStartPath=%r 在当前平台不可用，回落到默认 %s", exe or "(空)", d_exe)
+            exe = d_exe
+        if not (cfg and os.path.isfile(cfg)) and os.path.isfile(d_cfg):
+            cfg = d_cfg
+        return exe, cfg
+
     def _paths(self):
         from app.utils.GlobalUtils import g_config
         exe = getattr(g_config, "mediaStartPath", "") or ""
         cfg = getattr(g_config, "mediaStartConfigPath", "") or ""
-        return exe, cfg
+        return self._resolve_platform_defaults(exe, cfg)
 
     def api_alive(self):
         try:
