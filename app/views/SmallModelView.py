@@ -161,7 +161,7 @@ def _parse_algo_params(params):
     if "task_type" in params:
         out["task_type"] = (params.get("task_type") or "detect").strip()
     if "inference_engine" in params:
-        out["inference_engine"] = (params.get("inference_engine") or "yolo_pytorch").strip()
+        out["inference_engine"] = (params.get("inference_engine") or "onnxruntime").strip()
     if "device" in params:
         out["device"] = (params.get("device") or "cpu").strip()
     if "model_file" in params:
@@ -537,7 +537,7 @@ def smallmodel_openUploadModel(request):
                     msg = LANG_VIEWS_T(request, "alg_no_file")
                 else:
                     ext = os.path.splitext(f.name)[1].lower()
-                    allowed = (".onnx", ".pt", ".xml", ".bin", ".engine", ".model", ".yaml", ".labels", ".names")
+                    allowed = (".onnx", ".xml", ".bin", ".model", ".yaml", ".labels", ".names")
                     if ext and ext not in allowed:
                         msg = LANG_VIEWS_T(request, "alg_unsupported_ext") + ": " + ext
                     else:
@@ -590,7 +590,7 @@ def _cleanup_unused_model_files(exclude=None):
         if a.model_file:
             used_files.add(os.path.basename(a.model_file))
     removed = 0
-    allowed_ext = (".onnx", ".pt", ".xml", ".bin", ".engine", ".model", ".yaml", ".labels", ".names")
+    allowed_ext = (".onnx", ".xml", ".bin", ".model", ".yaml", ".labels", ".names")
     for fn in os.listdir(models_dir):
         fp = os.path.join(models_dir, fn)
         if not os.path.isfile(fp):

@@ -176,7 +176,6 @@ github开源地址：https://github.com/yuturuishi/rebucca
       <div class="alg-toolbar">
         <select id="filterEngine" onchange="onAlgFilterChange()">
           <option value="">{{ T.sm_all_engines|default:'全部引擎' }}</option>
-          <option value="yolo_pytorch">Yolo-PyTorch</option>
           <option value="onnxruntime">OnnxRuntime</option>
           <option value="openvino">OpenVINO</option>
         </select>
@@ -270,7 +269,7 @@ github开源地址：https://github.com/yuturuishi/rebucca
         <label>{{ T.sm_model_file|default:'模型文件' }}</label>
         <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
           <div class="ic">⬆</div>
-          <div class="tip">{{ T.sm_upload_tip|default:'点击或拖拽 .onnx / .pt / .xml 文件到此上传' }}</div>
+          <div class="tip">{{ T.sm_upload_tip|default:'点击或拖拽 .onnx / .xml 文件到此上传' }}</div>
           <div class="filename" id="uploadFilename"></div>
           <div class="upload-progress" id="uploadProgress"><div class="bar"></div></div>
         </div>
@@ -464,8 +463,7 @@ function renderEngineBar(){
       var ver = e.version ? '<span class="ver">v'+escapeHtml(e.version)+'</span>' : '';
       var name = e.name==='yolo_pytorch'?'Yolo-PyTorch':(e.name==='onnxruntime'?'OnnxRuntime':(e.name==='openvino'?'OpenVINO':e.name));
       var extra = '';
-      if(e.name==='yolo_pytorch' && e.ultralytics_version) extra = ' <span class="ver">ultralytics '+escapeHtml(e.ultralytics_version)+'</span>';
-      if((e.name==='yolo_pytorch' || e.name==='onnxruntime') && e.cuda_available===true) extra += ' <span class="ver">CUDA ✓</span>';
+      if(e.name==='onnxruntime' && e.cuda_available===true) extra += ' <span class="ver">CUDA ✓</span>';
       html += '<span class="engine-chip '+cls+'"><span class="ic"></span>'+escapeHtml(name)+(e.available?'':' · '+_t('engine_not_installed','未安装'))+ver+extra+'</span>';
     });
   }
@@ -609,9 +607,8 @@ function openAddModal(){
   document.getElementById('f_algorithm_type').value = 'yolo8';
   document.getElementById('f_task_type').value = 'detect';
   if(g_engines.length){
-    // 优先选 yolo_pytorch（主引擎），其次首个可用
-    var py = g_engines.find(function(e){return e.name==='yolo_pytorch' && e.available;});
-    var firstAvailable = py || g_engines.find(function(e){return e.available;});
+    // 优先选首个可用引擎（本分支已移除 AGPL 的 Yolo-PyTorch 引擎）
+    var firstAvailable = g_engines.find(function(e){return e.available;});
     document.getElementById('f_inference_engine').value = firstAvailable ? firstAvailable.name : (g_engines[0] && g_engines[0].name);
   }
   onEngineChange();

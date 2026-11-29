@@ -1,0 +1,154 @@
+name: build
+
+on:
+  push:
+    branches: [ main, "compliance/**", "ci/**" ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      docker:
+        description: "同时构建 Docker 镜像"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.10"
+
+jobs:
+  license-gate:
+    name: 许可门禁（阻断 AGPL）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 扫描 AGPL 组件 / 商业字体 / 遗留引擎
+        shell: bash
+        run: |
+          set -u
+          fail=0
+          hit() { echo "::error::$1"; fail=1; }
+
+          if grep -rnE '^[[:space:]]*(import|from)[[:space:]]+(ultralytics|torch|torchvision)\b' --include='*.py' .; then
+            hit "代码中仍 import AGPL 组件（ultralytics / torch）"
+          fi
+          if grep -nE '^[[:space:]]*(ultralytics|torch|torchvision)([<>=~!]|$)' requirements-linux.txt requirements-windows.txt; then
+            hit "requirements 仍要求 AGPL 组件"
+          fi
+          if find . -path ./.git -prune -o -name '*.pt' -print | grep -q .; then
+            hit "仓库中仍有 .pt 权重（Ultralytics 派生，AGPL）"
+          fi
+          if [ -f static/fonts/tsimhei.ttf ]; then
+            hit "仍有未授权商业字体 static/fonts/tsimhei.ttf"
+          fi
+          if [ -f app/analysis/engines/pytorch_engine.py ] || [ -f app/analysis/engines/yolo_pytorch_engine.py ]; then
+            hit "仍有 AGPL 推理引擎文件"
+          fi
+
+          if [ "$fail" -eq 0 ]; then echo "许可门禁通过：未发现 AGPL 组件与商业字体"; fi
+          exit "$fail"
+
+  build:
+    name: 编译校验与产物
+    needs: license-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements-linux.txt
+
+      - name: 字节编译
+        run: python -m compileall -q app framework manage.py
+
+      - name: Django 自检
+        run: python manage.py check
+
+      - name: 引擎注册表自检（不得回退 AGPL 后端）
+        env:
+          DJANGO_SETTINGS_MODULE: framework.settings
+        run: |
+          python - <<'PY'
+          import django
+          django.setup()
+          from app.analysis.engines.factory import list_engines, EngineFactory
+
+          engines = list_engines()
+          for e in engines:
+              print("engine: %-12s available=%-5s version=%s" % (e["name"], e["available"], e["version"]))
+          names = [e["name"] for e in engines]
+          assert "yolo_pytorch" not in names, "AGPL 引擎仍在注册表中"
+          assert set(names) == {"onnxruntime", "openvino"}, names
+          # 历史配置降级逻辑：yolo_pytorch -> onnxruntime，不得抛异常
+          assert EngineFactory.device_options("yolo_pytorch") == EngineFactory.device_options("onnxruntime")
+          print("引擎注册表仅含宽松许可后端")
+          PY
+
+      - name: 打包源码产物
+        run: |
+          mkdir -p dist
+          git archive --format=zip -o "dist/rebucca-clean-${GITHUB_SHA::8}.zip" HEAD
+          cd dist && sha256sum ./*.zip | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rebucca-clean-src-${{ github.sha }}
+          path: dist/
+          retention-days: 14
+
+  docker:
+    name: Docker 镜像构建与冒烟
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: 构建镜像
+        run: |
+          docker buildx build --load -t rebucca-clean:${{ github.sha }} .
+
+      - name: 启动冒烟
+        run: |
+          set -e
+          docker run -d --name rebucca-smoke -p 10001:10001 rebucca-clean:${{ github.sha }}
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10001/ || true)
+            echo "probe #$i -> $code"
+            if [ "$code" = "200" ] || [ "$code" = "302" ]; then break; fi
+            sleep 2
+          done
+          docker logs --tail 80 rebucca-smoke
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10001/)
+          echo "final status: $code"
+          [ "$code" = "200" ] || [ "$code" = "302" ]
+
+      - name: 导出镜像
+        run: |
+          mkdir -p dist
+          docker save rebucca-clean:${{ github.sha }} | gzip > "dist/rebucca-clean-image-${GITHUB_SHA::8}.tar.gz"
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rebucca-clean-image-${{ github.sha }}
+          path: dist/*.tar.gz
+          retention-days: 7

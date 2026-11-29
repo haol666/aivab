@@ -5,8 +5,15 @@
 """OpenCV 图像文本绘制工具 —— 统一支持中文。
 
 cv2.putText 只能渲染 ASCII，中文类别名（如「人」「公交车」）会显示成 ???。
-本模块用 PIL + 项目内嵌中文字体（static/fonts/tsimhei.ttf）渲染文本后
-贴回 OpenCV BGR 图像；字体不可用时退化为 ASCII 过滤 + cv2.putText，保证不崩溃。
+本模块用 PIL + 中文字体渲染文本后贴回 OpenCV BGR 图像；字体不可用时退化为
+ASCII 过滤 + cv2.putText，保证不崩溃。
+
+字体来源（按优先级，全部为部署侧自行提供，仓库不再内置任何字体文件）：
+1) config.json 的 fontPath —— 推荐 SIL OFL 字体（思源黑体 Source Han Sans / Noto Sans CJK）；
+2) static/fonts/ 下部署方自行放入的 .ttf/.otf/.ttc；
+3) 操作系统已安装字体（Windows 微软雅黑/黑体，Linux Noto CJK / 文泉驿）。
+商业字体（如中易黑体 SimHei、微软雅黑）只能在部署方自身已获授权的前提下使用，
+不得随软件分发；本仓库已移除原内置的 static/fonts/tsimhei.ttf。
 """
 import logging
 import os
@@ -41,16 +48,69 @@ def _project_root():
     return base
 
 
+def _config_font():
+    """读取 config.json 的 fontPath（相对项目根或绝对路径）；未配置返回 None。"""
+    try:
+        import json
+        root = _project_root()
+        with open(os.path.join(root, "config.json"), "r", encoding="utf-8") as f:
+            raw = str(json.load(f).get("fontPath") or "").strip()
+        if not raw:
+            return None
+        p = raw.replace("\\\\", "/").replace("\\", "/")
+        return p if os.path.isabs(p) else os.path.join(root, p)
+    except Exception:
+        return None
+
+
+def _bundled_fonts():
+    """static/fonts/ 下由部署方自行放入的字体（建议 SIL OFL，如思源黑体）。"""
+    d = os.path.join(_project_root(), "static", "fonts")
+    out = []
+    try:
+        if os.path.isdir(d):
+            for fn in sorted(os.listdir(d)):
+                if os.path.splitext(fn)[1].lower() in (".ttf", ".otf", ".ttc"):
+                    out.append(os.path.join(d, fn))
+    except Exception:
+        pass
+    return out
+
+
 def _font_candidates():
-    root = _project_root()
-    return [
-        os.path.join(root, "static", "fonts", "tsimhei.ttf"),  # 项目内嵌黑体（支持中文）
-        r"C:\Windows\Fonts\msyh.ttc",       # Windows 微软雅黑
-        r"C:\Windows\Fonts\simhei.ttf",     # Windows 黑体
-        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",       # Linux 文泉驿
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",  # Linux Noto CJK
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",    # Linux 兜底（仅 ASCII）
-    ]
+    cands = []
+    cf = _config_font()
+    if cf:
+        cands.append(cf)
+    cands.extend(_bundled_fonts())
+    cands.extend([
+        r"C:\Windows\Fonts\msyh.ttc",       # Windows 微软雅黑（部署侧已授权时可用）
+        r"C:\Windows\Fonts\simhei.ttf",     # Windows 黑体（同上）
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",  # Debian/Ubuntu
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",       # Arch/Fedora
+        "/usr/share/fonts/noto/NotoSansCJK-Regular.ttc",           # Alpine
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",            # 文泉驿
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",         # 兜底（仅 ASCII）
+    ])
+    out, seen = [], set()
+    for p in cands:
+        if p and p not in seen:
+            seen.add(p)
+            out.append(p)
+    return out
+
+
+def _load_font(path, px):
+    """加载字体；.ttc 合集优先取简体中文字面（index=2），失败退回 index=0。"""
+    from PIL import ImageFont
+    if str(path).lower().endswith(".ttc"):
+        for idx in (2, 0):
+            try:
+                return ImageFont.truetype(path, px, index=idx)
+            except Exception:
+                continue
+        raise RuntimeError("ttc load failed: %s" % path)
+    return ImageFont.truetype(path, px)
 
 
 def get_font(px=18):
@@ -66,7 +126,7 @@ def get_font(px=18):
                 continue
             try:
                 if os.path.isfile(p):
-                    font = ImageFont.truetype(p, key)
+                    font = _load_font(p, key)
                     break
             except Exception:
                 _font_failed.add(p)

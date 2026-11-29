@@ -17,7 +17,6 @@
 - yolo8/11/26 obb:  output [1, nc+4+1, N]  末列是角度 (radians)
 
 本模块仅依赖 numpy + opencv，被 OnnxEngine / OpenVinoEngine 复用。
-YoloPytorchEngine 直接用 ultralytics 的 Results 对象，不走本模块。
 """
 
 import logging
@@ -293,7 +292,7 @@ def _decode_pose(outputs, algorithm_type, labels, input_size, conf, iou, orig_si
         arr = arr.T
     if arr.ndim != 2 or arr.shape[1] < 6:
         return []
-    # 列布局：[cx, cy, w, h, conf, kpt_x, kpt_y, kpt_conf, ...] —— 标准 ultralytics pose 导出
+    # 列布局：[cx, cy, w, h, conf, kpt_x, kpt_y, kpt_conf, ...] —— 标准 pose 输出布局
     confs = arr[:, 4]
     mask = confs >= conf
     if not np.any(mask):

@@ -8,10 +8,12 @@
 所有引擎对外的 detect() 输入为 BGR frame，输出为 list[DetectionResult]，
 与 CameraPipeline 兼容。
 
-支持引擎：
-- yolo_pytorch (Yolo-PyTorch，主引擎)
-- onnxruntime
-- openvino
+支持引擎（均为宽松许可，无 AGPL/GPL 传染）：
+- onnxruntime (MIT)
+- openvino    (Apache-2.0)
+
+D-FINE(Apache-2.0) 复用上述两个后端，按 algorithm_type='dfine' 路由。
+原 yolo_pytorch 引擎依赖 Ultralytics(AGPL-3.0)，已在本分支移除。
 """
 
 from app.analysis.engines.base import BaseEngine, EngineNotAvailableError, DetectionResult

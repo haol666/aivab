@@ -11,7 +11,7 @@
     "mediaStartConfigPath": "zlm\\bin.x86.windows10\\config.ini",
     "autoStartMedia": true,
     "ffmpeg": "ffmpeg",
-    "fontPath": "static\\fonts\\tsimhei.ttf",
+    "fontPath": "",
     "uploadDir": "static\\upload",
     "storageDir": "static\\storage",
     "autoAddStreamProxySleep": 16,
