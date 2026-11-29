@@ -59,6 +59,7 @@ apt-get install -y fonts-noto-cjk
 | `config.json` 内 `safe` / `mediaSecret` 为固定值 | 属安全项非许可项，生产部署请改为随机值 |
 | 版本检查外联 `http://www.yuturuishi.com/api/rebucca/checkVersion` | 明文 HTTP 且上报主机名/IP；内网交付应拦截或留空该地址 |
 | 默认账号 `admin/admin888` | 首次部署务必改密 |
+| 上游 `requirements` 锁定 `onnxruntime==1.30.0` **在 PyPI 不存在** | 实测 `pip install` 直接报 `No matching distribution found`（1.24+ 起不再提供 cp310 wheel）。本分支已改为 `onnxruntime==1.23.2`（Python 3.10 下最新稳定版）。若升级到 Python 3.12，可再提高到 1.32.x |
 
 ## 6. 本地自检
 

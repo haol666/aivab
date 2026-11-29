@@ -14,6 +14,8 @@ pillow==10.4.0
 cryptography==46.0.4
 opencv-python==4.10.0.84
 numpy==1.26.4
-onnxruntime==1.30.0
+# 注：上游锁定 onnxruntime==1.30.0 在 PyPI 不存在（1.24+ 已不再提供 cp310 wheel），
+#     此处改为 Python 3.10 下最新可用的稳定版 1.23.2
+onnxruntime==1.23.2
 openai>=2.0.0
 openvino==2024.6.0
