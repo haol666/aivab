@@ -5,6 +5,8 @@
 """ZLMediaKit (rebucca_zlm) 进程管理 — 启动/停止/重启/状态查询。"""
 import logging
 import os
+import platform
+import struct
 import subprocess
 import sys
 import threading
@@ -38,7 +40,12 @@ class MediaServerManager(object):
         if sys.platform == "win32":
             d = os.path.join(base, "zlm", "bin.x86.windows10")
             return os.path.join(d, "rebucca_zlm.exe"), os.path.join(d, "config.ini")
-        for sub in ("bin.x86.gcc9.4", "bin.arm.gcc9.4"):
+        machine = (platform.machine() or "").lower()
+        if machine in ("aarch64", "arm64"):
+            order = ("bin.arm.gcc9.4", "bin.x86.gcc9.4")
+        else:
+            order = ("bin.x86.gcc9.4", "bin.arm.gcc9.4")
+        for sub in order:
             d = os.path.join(base, "zlm", sub)
             exe = os.path.join(d, "rebucca_zlm")
             if os.path.isfile(exe):
@@ -60,7 +67,36 @@ class MediaServerManager(object):
             return True
         if exe.lower().endswith((".exe", ".bat", ".cmd", ".ps1")):
             return False
-        return os.access(exe, os.X_OK)
+        if not os.access(exe, os.X_OK):
+            return False
+        return MediaServerManager._elf_matches_host(exe)
+
+    _ELF_MACHINE_IDS = {
+        "x86_64": 62, "amd64": 62,
+        "aarch64": 183, "arm64": 183,
+        "armv7l": 40, "armv6l": 40,
+        "i686": 3, "i386": 3,
+    }
+
+    @staticmethod
+    def _elf_matches_host(path):
+        """ELF 的目标架构是否与当前主机一致；非 ELF（脚本/shell）一律放行。"""
+        try:
+            with open(path, "rb") as f:
+                hdr = f.read(20)
+        except Exception:
+            return False
+        if len(hdr) < 20 or hdr[:4] != b"\x7fELF":
+            return True
+        try:
+            endian = "<" if hdr[5] == 1 else ">"
+            machine = struct.unpack(endian + "H", hdr[18:20])[0]
+        except Exception:
+            return True
+        want = MediaServerManager._ELF_MACHINE_IDS.get((platform.machine() or "").lower())
+        if want is None:
+            return True
+        return machine == want
 
     def _resolve_platform_defaults(self, exe, cfg):
         d_exe, d_cfg = self._platform_defaults()
