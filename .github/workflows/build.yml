@@ -149,6 +149,19 @@ jobs:
           echo "final status: $code"
           [ "$code" = "200" ] || [ "$code" = "302" ]
 
+          # 诊断：直接在容器内调用管理器的 start()，打印真实失败原因
+          docker exec rebucca-smoke python -c "
+import os, django
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'framework.settings')
+django.setup()
+from app.utils.MediaServerManager import get_media_server_manager as g
+m = g()
+print('STATUS   :', m.status())
+ok, msg = m.start()
+print('START    :', ok, msg)
+print('STATUS2  :', m.status())
+" 2>&1 | tail -20 || true
+
           # ZLMediaKit 自检：容器内媒体服务（HTTP API 10002）必须能应答
           zcode=000
           for i in $(seq 1 30); do
