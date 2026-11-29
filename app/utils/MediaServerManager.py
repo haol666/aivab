@@ -46,9 +46,25 @@ class MediaServerManager(object):
         d = os.path.join(base, "zlm", "bin.x86.gcc9.4")
         return os.path.join(d, "rebucca_zlm"), os.path.join(d, "config.ini")
 
+    @staticmethod
+    def _exe_usable(exe):
+        """当前平台能否真正执行该文件。
+
+        注意：仓库里同时存在 Windows 版 bin.x86.windows10/rebucca_zlm.exe，
+        在 Linux 上 os.path.isfile() 为 True 但无法执行（PE 文件），
+        因此必须按平台排除 .exe 等非本平台产物。
+        """
+        if not exe or not os.path.isfile(exe):
+            return False
+        if sys.platform == "win32":
+            return True
+        if exe.lower().endswith((".exe", ".bat", ".cmd", ".ps1")):
+            return False
+        return os.access(exe, os.X_OK)
+
     def _resolve_platform_defaults(self, exe, cfg):
         d_exe, d_cfg = self._platform_defaults()
-        if not (exe and os.path.isfile(exe)) and os.path.isfile(d_exe):
+        if not self._exe_usable(exe) and self._exe_usable(d_exe):
             logger.warning("mediaStartPath=%r 在当前平台不可用，回落到默认 %s", exe or "(空)", d_exe)
             exe = d_exe
         if not (cfg and os.path.isfile(cfg)) and os.path.isfile(d_cfg):
