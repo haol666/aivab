@@ -70,6 +70,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
+          cache-dependency-path: requirements-linux.txt
 
       - name: 安装依赖
         run: |
