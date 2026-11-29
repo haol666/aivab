@@ -256,10 +256,12 @@ jobs:
       - name: 冒烟启动（用仓库 config.ini 实跑 20s）
         run: |
           set -e
-          WORK=$(mktemp -d)
+          WORK="$RUNNER_TEMP/zlm-smoke"
+          rm -rf "$WORK"; mkdir -p "$WORK"
           cp -r "$GITHUB_WORKSPACE/zlm/bin.x86.gcc9.4/." "$WORK/"
           cp /tmp/rebucca_zlm "$WORK/rebucca_zlm"
           cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$WORK/" 2>/dev/null || true
+          chmod +x "$WORK/rebucca_zlm"
           cd "$WORK"
           timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
           echo "--- zlm.log (head 40) ---"
@@ -274,6 +276,7 @@ jobs:
           git checkout -B zlm/rebuild-x86
           D="zlm/bin.x86.gcc9.4"
           cp /tmp/rebucca_zlm "$D/rebucca_zlm"
+          chmod +x "$D/rebucca_zlm"
           cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$D/libsrtp2.so.1"
           git rm -f --ignore-unmatch "$D/libssl.so.1.1" "$D/libcrypto.so.1.1"
           printf 'ZLMediaKit(%s) build, OpenSSL %s static, glibc>=2.35\n' "$ZLM_COMMIT" "$OPENSSL_VER" > "$D/version.txt"
