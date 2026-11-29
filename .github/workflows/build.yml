@@ -45,6 +45,9 @@ jobs:
           if find . -path ./.git -prune -o -name '*.pt' -print | grep -q .; then
             hit "仓库中仍有 .pt 权重（Ultralytics 派生，AGPL）"
           fi
+          if find static/upload/weight -maxdepth 1 -iname '*yolo*' 2>/dev/null | grep -q .; then
+            hit "static/upload/weight 下仍有 YOLO 权重（Ultralytics 派生，AGPL）"
+          fi
           if [ -f static/fonts/tsimhei.ttf ]; then
             hit "仍有未授权商业字体 static/fonts/tsimhei.ttf"
           fi
