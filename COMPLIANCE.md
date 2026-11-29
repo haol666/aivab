@@ -62,6 +62,8 @@ apt-get install -y fonts-noto-cjk
 | 产物 | `zlm/bin.x86.gcc9.4/rebucca_zlm`（14.8 MB，`100755`）、`libsrtp2.so.1`（Ubuntu 22.04 2.4.2，随包附带）、`version.txt` |
 | 校验 | `readelf -d` 只剩 `libc.so.6` / `ld-linux-x86-64.so.2`；`strings` 含 `OpenSSL 3.5.9 29 Sep 2026`；冒烟日志出现 `ZLMediaKit(git hash:5db2591...)`、RTSP `:10554` 与 RTMP `:10935` 监听 |
 
+**ARM64 版（与 x86 同配方）**：`runs-on: ubuntu-22.04-arm` 原生构建，OpenSSL 的 target 由 `uname -m` 自动选择 `linux-aarch64`；产物 `zlm/bin.arm.gcc9.4/rebucca_zlm`（13.62 MB，`100755`，sha256 `13240a67…`），冒烟日志同样出现 RTSP `:10554`、RTMP `:10935`、HTTP `:10002`、RTP `:30001` 监听。差异：ARM 版的 `libstdc++.so.6` / `libgcc_s.so.1` 是**动态**依赖（x86 版为静态），目标系统需具备标准 C++ 运行库——麒麟/统信/Ubuntu 默认都有。
+
 **与厂商版的差异（均为已知、可控）**
 
 1. `ENABLE_SRT=OFF`：原 `config.ini` 中 `srt.port=0`（本就没启用），运行日志会出现 5 条 `unknow config: srt.*` 警告，无害。若将来要开 SRT，需重编并加 `-DENABLE_SRT=ON`（依赖 libsrt）。
@@ -69,7 +71,7 @@ apt-get install -y fonts-noto-cjk
 3. **运行环境要求提升到 glibc ≥ 2.35 / libstdc++（GCC 11）**：构建机为 ubuntu-22.04，旧版是 gcc9.4 环境。Ubuntu 22.04+/Debian 12+/麒麟 V10 SP3 以上满足；CentOS 7 / Ubuntu 20.04 不满足，需在更老环境重编。
 4. 缺失 `default.pem` 时会有 3 条 `BIO_new_file failed` 警告——原厂商版同样如此，且 `sslport=0`，不影响功能。
 
-**如何复现 / 重编其他架构**：`.github/workflows/build.yml` 的 `zlm-rebuild` job，`workflow_dispatch` 勾选 `zlm=true` 即可；构建结果会自动回写到 `zlm/rebuild-x86` 分支。ARM 版需把 `runs-on` 换成 arm64 runner（或 `dockcross/linux-arm64` 交叉编译），Windows 版需 MSVC 环境，配方相同。
+**如何复现 / 重编**：`.github/workflows/build.yml` 中 `workflow_dispatch` 勾选 `zlm` → 重编 x86_64 并回写 `zlm/rebuild-x86`；勾选 `zlm_arm` → 重编 ARM64 并回写 `zlm/rebuild-arm`。两个 job 共用同一配方（仅 target 与 runner 不同）。Windows 版仍需 MSVC 环境，尚未重编。
 
 ## 5. 仍需注意（本分支未改动，交付前请自行确认）
 
