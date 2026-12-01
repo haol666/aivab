@@ -425,12 +425,12 @@ jobs:
           head -40 zlm.log
           grep -qiE "MediaServer|rtsp|rtmp|listen|启动|开始" zlm.log || { echo "::error::冒烟日志无启动迹象"; exit 1; }
 
-      - name: 回写二进制到分支 zlm/rebuild-x86
+      - name: 回写二进制到分支 zlm/rebuild-arm
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B zlm/rebuild-x86
+          git checkout -B zlm/rebuild-arm
           D="zlm/bin.arm.gcc9.4"
           cp /tmp/aivab_zlm "$D/aivab_zlm"
           chmod +x "$D/aivab_zlm"
