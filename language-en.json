@@ -360,7 +360,7 @@
         "label_proxy": "Proxy",
         "label_media_exe": "ZLM executable path",
         "label_media_config": "ZLM config file",
-        "label_auto_start_media": "Start with Rebucca",
+        "label_auto_start_media": "Start with Aivab",
         "hint_auto_start_media": "Disable for debugging; start manually from dashboard",
         "label_analysis_fps": "Decode target FPS",
         "label_conf_threshold": "Confidence threshold",

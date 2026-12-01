@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 
 # -*- coding: utf-8 -*-
 """
@@ -256,7 +256,7 @@ class GB28181SipServer:
             rtp_transfer_audio_type: RTP音频传输类型（0=静音, 1=原始音频）
 
             auto_invite_after_rec_cate_log: 收到CateLog响应后，是否主动发起Invite
-            admin_host: rebucca_admin服务地址（如 http://127.0.0.1:10001）
+            admin_host: aivab_admin服务地址（如 http://127.0.0.1:10001）
             zlm: ZLMediaKitApi 实例
             logger: 日志记录器
         """
@@ -2118,7 +2118,7 @@ class GB28181SipServer:
             f"CSeq: 1 INVITE\r\n"
             f"Max-Forwards: 70\r\n"
             f"Contact: <sip:{self.server_id}@{self.server_ip}:{self.server_port}>\r\n"
-            f"User-Agent: rebucca\r\n"
+            f"User-Agent: aivab\r\n"
             f"Subject: {subject}\r\n"
             f"Session-Expires: {self.sip_server_timeout};refresher=uas\r\n"
             f"Supported: timer\r\n"

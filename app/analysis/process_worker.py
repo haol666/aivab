@@ -1,8 +1,8 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
-"""Rebucca 分析子进程入口
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
+"""Aivab 分析子进程入口
 
 每路摄像头在独立进程中运行 CameraPipeline，绕过 GIL，与主进程通过 Queue 通信：
 - event_queue: 子 → 主，上报检测/区域/追踪事件

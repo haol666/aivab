@@ -1,5 +1,5 @@
 {
-    "safe": "rebucca_safe_key_2026",
+    "safe": "aivab_safe_key_2026",
     "host": "0.0.0.0",
     "adminPort": 10001,
     "mediaHttpPort": 10002,
@@ -7,7 +7,7 @@
     "mediaRtmpPort": 10935,
     "isEnableMediaProxyRtmp": true,
     "mediaSecret": "aqxY9ps21fyhyKNRyYpGvJCTp1JBeGOM",
-    "mediaStartPath": "zlm\\bin.x86.windows10\\rebucca_zlm.exe",
+    "mediaStartPath": "zlm\\bin.x86.windows10\\aivab_zlm.exe",
     "mediaStartConfigPath": "zlm\\bin.x86.windows10\\config.ini",
     "autoStartMedia": true,
     "ffmpeg": "ffmpeg",

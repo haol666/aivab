@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 import json
 import shutil
 import os
@@ -364,7 +364,7 @@ def api_openRestart(request):
 
                 # 3) 启动规格写临时文件（避免命令行转义问题）
                 spec = {"argv": argv, "cwd": str(BASE_DIR)}
-                fd, spec_path = tempfile.mkstemp(prefix="rebucca_restart_", suffix=".json")
+                fd, spec_path = tempfile.mkstemp(prefix="aivab_restart_", suffix=".json")
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
                     json.dump(spec, f)
 

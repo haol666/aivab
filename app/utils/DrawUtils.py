@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 """OpenCV 图像文本绘制工具 —— 统一支持中文。
 
 cv2.putText 只能渲染 ASCII，中文类别名（如「人」「公交车」）会显示成 ???。

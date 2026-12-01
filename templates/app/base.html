@@ -1,8 +1,8 @@
 <!--
 官网：https://www.yuturuishi.com
 微信：yuturuishi
-gitee开源地址：https://gitee.com/yuturuishi/rebucca
-github开源地址：https://github.com/yuturuishi/rebucca
+gitee开源地址：https://gitee.com/yuturuishi/aivab
+github开源地址：https://github.com/haol666/aivab
 -->
 
 ﻿{% load static %}
@@ -12,14 +12,14 @@ github开源地址：https://github.com/yuturuishi/rebucca
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}{{ settings.name|default:"Rebucca" }}{% endblock %}</title>
+    <title>{% block title %}{{ settings.name|default:"Aivab" }}{% endblock %}</title>
     <link rel="icon" href="{{ settings.favicon_url|default:'/favicon.ico?v=2026101202' }}">
     <link rel="shortcut icon" href="{{ settings.favicon_url|default:'/favicon.ico?v=2026101202' }}">
     <link rel="stylesheet" href="{% static 'lib/css/style.css' %}?v=20260704p">
     <script>
     (function () {
         try {
-            var expanded = localStorage.getItem('rebucca_sidebar_expanded') === '1';
+            var expanded = localStorage.getItem('aivab_sidebar_expanded') === '1';
             document.documentElement.classList.add(expanded ? 'sidebar-expanded' : 'sidebar-collapsed');
         } catch (e) {
             document.documentElement.classList.add('sidebar-collapsed');
@@ -40,7 +40,7 @@ github开源地址：https://github.com/yuturuishi/rebucca
             <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M13 9l-3 3 3 3"/></svg>
         </button>
         <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-        <span class="brand-name">{{ settings.name|default:"Rebucca" }}</span>
+        <span class="brand-name">{{ settings.name|default:"Aivab" }}</span>
     </div>
     <nav class="sidebar-nav">
         <div class="nav-group-title">{{ T.nav_daily|default:'日常使用' }}</div>
@@ -87,7 +87,7 @@ github开源地址：https://github.com/yuturuishi/rebucca
     </nav>
     <div class="sidebar-footer">
         {% if settings.is_show_author %}
-        <a href="{{ settings.author_link|default:'#' }}" target="_blank">{{ settings.author|default:"宇图瑞视" }}</a>
+        <a href="{{ settings.author_link|default:'#' }}" target="_blank">{{ settings.author|default:"AI视频分析底座" }}</a>
         {% endif %}
     </div>
 </aside>

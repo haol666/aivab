@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 import os
 
 from django.apps import AppConfig
@@ -19,7 +19,7 @@ class AppConfig(AppConfig):
         # 否则两个进程会重复启动 pipeline / 推理 worker，互相冲突（端口占用、队列不共享、状态错乱）。
         is_main_worker = os.environ.get("RUN_MAIN") == "true"
         # SQLite 优化：每个新连接执行 PRAGMA
-        # - journal_mode=DELETE：传统 rollback journal 模式，只产生一个 rebucca.sqlite3 文件
+        # - journal_mode=DELETE：传统 rollback journal 模式，只产生一个 aivab.sqlite3 文件
         # - busy_timeout=5000：写冲突等 5s 而非立即报错
         # - cache_size=-65536：64MB 页缓存
         # - temp_store=MEMORY：临时表用内存

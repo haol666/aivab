@@ -34,7 +34,7 @@
 | 组件 | 许可 | 说明 |
 |---|---|---|
 | ZLMediaKit（`zlm/bin.x86.gcc9.4` 已由本仓库自源码重编，commit `5db25916`） | MIT | 上游 `zlm/THIRD_PARTY_LICENSES` 声明：ZLM(MIT) / OpenSSL / libsrtp(BSD-3-Clause) |
-| OpenSSL 3.5.9（**静态链接**进 `rebucca_zlm`） | Apache-2.0 | 已由 1.1.1（EOL）升级；运行期无 `libssl`/`libcrypto` 动态依赖，保留 OpenSSL 许可声明即可 |
+| OpenSSL 3.5.9（**静态链接**进 `aivab_zlm`） | Apache-2.0 | 已由 1.1.1（EOL）升级；运行期无 `libssl`/`libcrypto` 动态依赖，保留 OpenSSL 许可声明即可 |
 | libsrtp2 | BSD-3-Clause | 保留版权声明 |
 | FFmpeg（运行时按 PATH 调用，不随 Python 包分发） | LGPL-2.1+ / **GPL-2.0+（若启用 --enable-gpl）** | 交付时若随镜像/整机分发，必须选用 LGPL 构建，或提供 GPL 构建对应源码获取方式（如 Debian 源站） |
 
@@ -61,4 +61,4 @@
 1. 本文件（`THIRD_PARTY_NOTICES.md`）；
 2. 各组件原始许可文本（`pip-licenses --with-license-file` 导出）；
 3. SBOM（推荐 SPDX 或 CycloneDX 格式，可用 `syft` 生成）；
-4. 修改声明：本仓库为上游 `rebucca`（MIT）的修改版本，修改内容见 `COMPLIANCE.md`。
+4. 修改声明：本仓库为上游 `aivab`（MIT）的修改版本，修改内容见 `COMPLIANCE.md`。
