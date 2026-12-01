@@ -1,8 +1,8 @@
 # 许可合规改造说明（Compliance Branch）
 
-本分支基于上游 `rebucca`（MIT）做**许可合规化改造**，目标：交付物中不含任何 AGPL / GPL 传染性组件，不含未授权商业字体，可直接用于闭源交付与政企私有化部署。
+本分支基于上游 `aivab`（MIT）做**许可合规化改造**，目标：交付物中不含任何 AGPL / GPL 传染性组件，不含未授权商业字体，可直接用于闭源交付与政企私有化部署。
 
-上游仓库：`https://github.com/yuturuishi/rebucca`　｜　本改造：`haol666/rebucca` 分支 `compliance/mit-clean`
+上游仓库：`https://github.com/haol666/aivab`　｜　本改造：`haol666/aivab` 分支 `compliance/mit-clean`
 
 ---
 
@@ -59,15 +59,15 @@ apt-get install -y fonts-noto-cjk
 | OpenSSL | `openssl-3.5.9` 源码编译，`no-shared`（静态 `libssl.a`/`libcrypto.a`） |
 | 构建选项 | `ENABLE_WEBRTC=ON`、`ENABLE_OPENSSL=ON`、`ENABLE_PLAYER=ON`、`ENABLE_RTPPROXY=ON`、`ENABLE_MP4=ON`、`ENABLE_HLS=ON`；**`ENABLE_SRT=OFF`、`ENABLE_FFMPEG=OFF`、`ENABLE_TESTS=OFF`** |
 | RPATH | `$ORIGIN`（bin 目录内自寻依赖，不再需要把目录塞进 `LD_LIBRARY_PATH`） |
-| 产物 | `zlm/bin.x86.gcc9.4/rebucca_zlm`（14.8 MB，`100755`）、`libsrtp2.so.1`（Ubuntu 22.04 2.4.2，随包附带）、`version.txt` |
+| 产物 | `zlm/bin.x86.gcc9.4/aivab_zlm`（14.8 MB，`100755`）、`libsrtp2.so.1`（Ubuntu 22.04 2.4.2，随包附带）、`version.txt` |
 | 校验 | `readelf -d` 只剩 `libc.so.6` / `ld-linux-x86-64.so.2`；`strings` 含 `OpenSSL 3.5.9 29 Sep 2026`；冒烟日志出现 `ZLMediaKit(git hash:5db2591...)`、RTSP `:10554` 与 RTMP `:10935` 监听 |
 
-**ARM64 版（与 x86 同配方）**：`runs-on: ubuntu-22.04-arm` 原生构建，OpenSSL 的 target 由 `uname -m` 自动选择 `linux-aarch64`；产物 `zlm/bin.arm.gcc9.4/rebucca_zlm`（13.62 MB，`100755`，sha256 `13240a67…`），冒烟日志同样出现 RTSP `:10554`、RTMP `:10935`、HTTP `:10002`、RTP `:30001` 监听。差异：ARM 版的 `libstdc++.so.6` / `libgcc_s.so.1` 是**动态**依赖（x86 版为静态），目标系统需具备标准 C++ 运行库——麒麟/统信/Ubuntu 默认都有。
+**ARM64 版（与 x86 同配方）**：`runs-on: ubuntu-22.04-arm` 原生构建，OpenSSL 的 target 由 `uname -m` 自动选择 `linux-aarch64`；产物 `zlm/bin.arm.gcc9.4/aivab_zlm`（13.62 MB，`100755`，sha256 `13240a67…`），冒烟日志同样出现 RTSP `:10554`、RTMP `:10935`、HTTP `:10002`、RTP `:30001` 监听。差异：ARM 版的 `libstdc++.so.6` / `libgcc_s.so.1` 是**动态**依赖（x86 版为静态），目标系统需具备标准 C++ 运行库——麒麟/统信/Ubuntu 默认都有。
 
 **与厂商版的差异（均为已知、可控）**
 
 1. `ENABLE_SRT=OFF`：原 `config.ini` 中 `srt.port=0`（本就没启用），运行日志会出现 5 条 `unknow config: srt.*` 警告，无害。若将来要开 SRT，需重编并加 `-DENABLE_SRT=ON`（依赖 libsrt）。
-2. `ENABLE_FFMPEG=OFF`：厂商版同样未随包附带 libavcodec，rebucca 的录像走自身 ffmpeg 子进程（`app/recording/manager.py`），不依赖 ZLM 的转码能力。
+2. `ENABLE_FFMPEG=OFF`：厂商版同样未随包附带 libavcodec，aivab 的录像走自身 ffmpeg 子进程（`app/recording/manager.py`），不依赖 ZLM 的转码能力。
 3. **运行环境要求提升到 glibc ≥ 2.35 / libstdc++（GCC 11）**：构建机为 ubuntu-22.04，旧版是 gcc9.4 环境。Ubuntu 22.04+/Debian 12+/麒麟 V10 SP3 以上满足；CentOS 7 / Ubuntu 20.04 不满足，需在更老环境重编。
 4. 缺失 `default.pem` 时会有 3 条 `BIO_new_file failed` 警告——原厂商版同样如此，且 `sslport=0`，不影响功能。
 
@@ -81,7 +81,7 @@ apt-get install -y fonts-noto-cjk
 | **FFmpeg** | 代码按 PATH 调用。**不要**把带 `--enable-gpl` 的构建随镜像/安装包分发；Dockerfile 中用 Debian 发行版 ffmpeg，需随镜像提供其源码获取途径（Debian 源站） |
 | `pyinstaller` GPL-2.0 + bootloader 例外 | 保留可用；不能接受则改 Nuitka(Apache-2.0) 或 venv/容器部署 |
 | `config.json` 内 `safe` / `mediaSecret` 为固定值 | 属安全项非许可项，生产部署请改为随机值 |
-| 版本检查外联 `http://www.yuturuishi.com/api/rebucca/checkVersion` | 明文 HTTP 且上报主机名/IP；内网交付应拦截或留空该地址 |
+| 版本检查外联 `http://www.yuturuishi.com/api/aivab/checkVersion` | 明文 HTTP 且上报主机名/IP；内网交付应拦截或留空该地址 |
 | 默认账号 `admin/admin888` | 首次部署务必改密 |
 | `config.json` 出厂 `mediaStartPath` 是 **Windows 路径**（上游缺陷） | 在 Linux / 容器里媒体服务永远不启动（`MediaServerManager.start()` 直接返回「文件不存在」）。已在本分支修复：`_paths()` 增加按平台回落（win32 → `bin.x86.windows10`；POSIX → `bin.x86.gcc9.4`，其次 `bin.arm.gcc9.4`），并新增 `_exe_usable()` 排除非本平台产物（Linux 上 `.exe` 文件存在但不可执行，会让回落判断失效）。另按 `platform.machine()` 决定目录优先顺序（aarch64 先 `bin.arm.gcc9.4`），并校验 ELF 机器类型（`e_machine` 62=x86_64 / 183=aarch64），避免 ARM 盒子误跑 x86 二进制 |
 | 上游 `requirements` 锁定 `onnxruntime==1.30.0` **在 PyPI 不存在** | 实测 `pip install` 直接报 `No matching distribution found`（1.24+ 起不再提供 cp310 wheel）。本分支已改为 `onnxruntime==1.23.2`（Python 3.10 下最新稳定版）。若升级到 Python 3.12，可再提高到 1.32.x |
@@ -113,6 +113,6 @@ pip install pip-licenses && pip-licenses --format=csv --with-license-file > thir
 
 ## 7. 许可与归属
 
-- 上游代码版权归 `rebucca` 原作者，遵循 MIT；本分支的修改同样以 MIT 发布，保留原始版权声明。
+- 上游代码版权归 `aivab` 原作者，遵循 MIT；本分支的修改同样以 MIT 发布，保留原始版权声明。
 - 本分支删除的文件不改变上游仓库及原作者的权利主张。
 - 第三方组件义务见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

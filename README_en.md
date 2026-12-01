@@ -1,4 +1,4 @@
-# Rebucca
+# Aivab
 
 **Language / 语言：** [简体中文](README.md) | [English](README_en.md)
 
@@ -6,8 +6,8 @@
 
 - Website: https://www.yuturuishi.com
 - WeChat: yuturuishi
-- Gitee: https://gitee.com/yuturuishi/rebucca
-- GitHub: https://github.com/yuturuishi/rebucca
+- Gitee: https://gitee.com/yuturuishi/aivab
+- GitHub: https://github.com/haol666/aivab
 
 - A multi-channel video access and intelligent surveillance/deployment analysis platform. Supports GB28181 / RTSP, YOLO small-model detection, OpenAI-compatible LLM review, polygon-based deployment zones, and structured alarms.
 
@@ -32,9 +32,9 @@
 
 
 ```bash
-On Linux, you need to manually enter zlm/bin.x86.gcc9.4 or zlm/bin.arm.gcc9.4 and make sure ./rebucca_zlm can be executed correctly.
+On Linux, you need to manually enter zlm/bin.x86.gcc9.4 or zlm/bin.arm.gcc9.4 and make sure ./aivab_zlm can be executed correctly.
 
-If ./rebucca_zlm fails to run, refer to the following two ways to resolve the dependency issues.
+If ./aivab_zlm fails to run, refer to the following two ways to resolve the dependency issues.
 
 (1) Solution 1
 sudo chmod -R a+x *
@@ -115,11 +115,11 @@ Log directory: `log/`. For the version number, see `framework/settings.py`.
 ### v1.006
 - 2026/10/12
 - **New D-FINE real-time end-to-end object detection framework (core update of this release)**
-  - rebucca now integrates the **D-FINE** detection framework as a built-in default general-purpose detection capability: out of the box, no model upload needed — D-FINE is available across the entire workflow (Small Models, Model Test, Business Algorithms, Deployment Management).
+  - aivab now integrates the **D-FINE** detection framework as a built-in default general-purpose detection capability: out of the box, no model upload needed — D-FINE is available across the entire workflow (Small Models, Model Test, Business Algorithms, Deployment Management).
   - **D-FINE capabilities**: D-FINE is a real-time end-to-end detector proposed in ICLR 2025. With Fine-grained Distribution Refinement (FDR), it turns bounding-box regression into precise probability distribution prediction — **no NMS required, high localization accuracy, low inference latency**. At comparable speed it clearly outperforms YOLO-family models of similar size, making it ideal for video surveillance scenarios sensitive to both localization accuracy and real-time performance.
   - **Dual inference engines**: supports **OpenVINO (pinned 2024.6)** and **ONNX Runtime (pinned 1.30.0)** Python engines, running on both CPU and GPU. No dependency on Ultralytics — **completely avoids AGPL contamination**, making commercial deployment worry-free.
   - **Built-in default model**: the repository ships with the D-FINE-N (COCO 80 classes) model in both OpenVINO IR and ONNX formats (`static/upload/weight/dfine/`). It is auto-registered as the default general detection model on first launch, with **Chinese class names (80 classes)**; class names in alarm snapshots and the UI are fully localized in Chinese.
-  - **Training framework**: D-FINE models are trained with our **ytstudio training framework** (`Train_DFINE`), which supports training N/S/M/X model tiers and fine-tuning on custom datasets. Artifacts can be exported with one click to static ONNX and OpenVINO IR (fp32) and deployed directly into rebucca. To train your own D-FINE model on your own data, export it and upload it on the Small Models page.
+  - **Training framework**: D-FINE models are trained with our **ytstudio training framework** (`Train_DFINE`), which supports training N/S/M/X model tiers and fine-tuning on custom datasets. Artifacts can be exported with one click to static ONNX and OpenVINO IR (fp32) and deployed directly into aivab. To train your own D-FINE model on your own data, export it and upload it on the Small Models page.
 - **Alarm reliability: snapshot-alarm atomicity**
   - When alarm snapshot generation fails, the alarm is no longer written as a "snapshot-less" record — every alarm record now has a snapshot as its evidence, greatly improving alarm reliability.
 - **Alarm rate strictly follows the detection frequency (important fix)**
@@ -192,13 +192,13 @@ Log directory: `log/`. For the version number, see `framework/settings.py`.
 
 ## Open Source License & Third-Party Dependencies
 
-rebucca's **entire source code is open source under the MIT License** — free to use, modify, and distribute (including commercially).
+aivab's **entire source code is open source under the MIT License** — free to use, modify, and distribute (including commercially).
 
 At runtime this project aggregates several third-party components, each under its own license, which you must comply with:
 
 | Component | Purpose | License |
 |-----------|---------|---------|
-| rebucca source code | The platform itself | MIT |
+| aivab source code | The platform itself | MIT |
 | ONNX Runtime | ONNX model inference | MIT |
 | OpenVINO | OpenVINO model inference | Apache-2.0 |
 | D-FINE framework | Real-time end-to-end detection (code & official weights) | Apache-2.0 |
@@ -206,7 +206,7 @@ At runtime this project aggregates several third-party components, each under it
 | ZLMediaKit, etc. | Streaming media (`zlm/`) | MIT (see `zlm/THIRD_PARTY_LICENSES`) |
 | PyTorch / OpenCV / Django, etc. | Base dependencies | BSD / Apache and other permissive licenses |
 
-- **YOLO-PyTorch engine** depends on Ultralytics (AGPL-3.0): for commercial use (closed-source products, private deployments, SaaS, edge/embedded devices, etc.) you must comply with Ultralytics' license terms or purchase its Enterprise License; rebucca's MIT license does not cover that obligation. To avoid AGPL entirely, use the ONNX / OpenVINO engine instead.
+- **YOLO-PyTorch engine** depends on Ultralytics (AGPL-3.0): for commercial use (closed-source products, private deployments, SaaS, edge/embedded devices, etc.) you must comply with Ultralytics' license terms or purchase its Enterprise License; aivab's MIT license does not cover that obligation. To avoid AGPL entirely, use the ONNX / OpenVINO engine instead.
 - **Model weights**: the repository ships with example weights (`static/upload/weight/`); their license is the responsibility of the provider. Ultralytics pretrained weights (`*.pt`) are subject to AGPL / Enterprise license terms.
-- **Version check (the only outbound request)**: when you open the "Version" page or the console dashboard, rebucca sends one version-check request to `http://www.yuturuishi.com/api/rebucca/checkVersion` to notify you of new versions. The request carries only the version number and OS/runtime environment info (hostname, system version, IP, uptime, etc.); it contains **no business data** such as video, accounts, or recordings. The previously periodic heartbeat reporting has been removed. If you prefer not to send this request, block it at the network level.
-- **Disclaimer**: users are responsible for the legality of their deployment environment, models, and data. rebucca is provided "as is", without warranty.
+- **Version check (the only outbound request)**: when you open the "Version" page or the console dashboard, aivab sends one version-check request to `http://www.yuturuishi.com/api/aivab/checkVersion` to notify you of new versions. The request carries only the version number and OS/runtime environment info (hostname, system version, IP, uptime, etc.); it contains **no business data** such as video, accounts, or recordings. The previously periodic heartbeat reporting has been removed. If you prefer not to send this request, block it at the network level.
+- **Disclaimer**: users are responsible for the legality of their deployment environment, models, and data. aivab is provided "as is", without warranty.

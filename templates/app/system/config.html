@@ -1,14 +1,14 @@
 <!--
 官网：https://www.yuturuishi.com
 微信：yuturuishi
-gitee开源地址：https://gitee.com/yuturuishi/rebucca
-github开源地址：https://github.com/yuturuishi/rebucca
+gitee开源地址：https://gitee.com/yuturuishi/aivab
+github开源地址：https://github.com/haol666/aivab
 -->
 
 ﻿{% extends "app/base.html" %}
 {% load static %}
 
-{% block title %}{{ T.page_config|default:'启动配置' }} - {{ settings.name|default:"Rebucca" }}{% endblock %}
+{% block title %}{{ T.page_config|default:'启动配置' }} - {{ settings.name|default:"Aivab" }}{% endblock %}
 {% block nav_config %}active{% endblock %}
 {% block page_title %}{{ T.page_config|default:'启动配置' }}{% endblock %}
 
@@ -385,14 +385,14 @@ github开源地址：https://github.com/yuturuishi/rebucca
                 <div>
                     <div class="cfg-form-group">
                         <label class="cfg-label">{{ T.label_media_exe|default:'ZLM 程序路径' }}</label>
-                        <div class="cfg-control"><input type="text" class="cfg-input" id="mediaStartPath" placeholder="zlm/bin.../rebucca_zlm.exe"></div>
+                        <div class="cfg-control"><input type="text" class="cfg-input" id="mediaStartPath" placeholder="zlm/bin.../aivab_zlm.exe"></div>
                     </div>
                     <div class="cfg-form-group">
                         <label class="cfg-label">{{ T.label_media_config|default:'ZLM 配置文件' }}</label>
                         <div class="cfg-control"><input type="text" class="cfg-input" id="mediaStartConfigPath" placeholder="zlm/bin.../config.ini"></div>
                     </div>
                     <div class="cfg-form-group">
-                        <label class="cfg-label">{{ T.label_auto_start_media|default:'随 Rebucca 自启' }}</label>
+                        <label class="cfg-label">{{ T.label_auto_start_media|default:'随 Aivab 自启' }}</label>
                         <div class="cfg-control">
                             <label class="switch"><input type="checkbox" id="autoStartMedia" value="1"><span class="switch-slider"></span></label>
                             <span class="cfg-hint">{{ T.hint_auto_start_media|default:'调试时可关闭，改在控制面板手动启动' }}</span>

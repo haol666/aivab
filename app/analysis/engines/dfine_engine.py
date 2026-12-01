@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 """D-FINE 专用推理引擎 —— 仅支持 OpenVINO 与 ONNX Runtime（Python 版）
 
 固定版本：OpenVINO 2024.6 / ONNX Runtime 1.30.0

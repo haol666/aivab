@@ -1,4 +1,4 @@
-# Rebucca
+# Aivab
 
 **语言 / Language：** [简体中文](README.md) | [English](README_en.md)
 
@@ -6,10 +6,10 @@
 
 - 官网：https://www.yuturuishi.com
 - 微信：yuturuishi
-- gitee开源地址：https://gitee.com/yuturuishi/rebucca
-- github开源地址：https://github.com/yuturuishi/rebucca
+- gitee开源地址：https://gitee.com/yuturuishi/aivab
+- github开源地址：https://github.com/haol666/aivab
 
-- Rebucca是多路视频接入与智能布控分析平台。支持 GB28181 / RTSP、YOLO 小模型检测、OpenAI 兼容大模型复核、多边形布控与结构化报警。
+- Aivab是多路视频接入与智能布控分析平台。支持 GB28181 / RTSP、YOLO 小模型检测、OpenAI 兼容大模型复核、多边形布控与结构化报警。
 
 ---
 
@@ -32,10 +32,10 @@
 
 
 ```bash
-如果是Linux系统，需要手动进入到zlm/bin.x86.gcc9.4 或 zlm/bin.arm.gcc9.4 ，确保可以正确执行 ./rebucca_zlm
+如果是Linux系统，需要手动进入到zlm/bin.x86.gcc9.4 或 zlm/bin.arm.gcc9.4 ，确保可以正确执行 ./aivab_zlm
 
 
-如果执行./rebucca_zlm失败了，可以参考下面的两种方式解决安装环境问题
+如果执行./aivab_zlm失败了，可以参考下面的两种方式解决安装环境问题
 
 （1）解决方式一
 sudo chmod -R a+x *
@@ -116,11 +116,11 @@ python manage.py runserver 0.0.0.0:10001
 ### v1.006
 - 2026/10/12
 - **新增 D-FINE 实时端到端目标检测算法框架（本版本核心更新）**
-  - rebucca 正式接入 **D-FINE** 检测框架，作为通用检测能力内置默认存在：开箱即用，无需额外上传模型，即可在「小模型」「模型测试」「业务算法」「布控管理」全流程中选择 D-FINE。
+  - aivab 正式接入 **D-FINE** 检测框架，作为通用检测能力内置默认存在：开箱即用，无需额外上传模型，即可在「小模型」「模型测试」「业务算法」「布控管理」全流程中选择 D-FINE。
   - **D-FINE 能力突出**：D-FINE 是 ICLR 2025 提出的实时端到端检测器，通过细粒度分布精炼（FDR）将边界框回归转化为精准的概率分布预测，**无需 NMS、定位精度高、推理延迟低**，在同等速度下精度显著优于同规模 YOLO 系模型，特别适合视频布控这类对定位精度与实时性都敏感的场景。
   - **双推理引擎**：支持 **OpenVINO（固定 2024.6）** 与 **ONNX Runtime（固定 1.30.0）** 两种 Python 推理引擎，CPU / GPU 均可运行；不依赖 Ultralytics，**彻底规避 AGPL 传染**，商业部署更省心。
   - **内置默认模型**：仓库内置 D-FINE-N（COCO 80 类）OpenVINO IR + ONNX 双格式权重（`static/upload/weight/dfine/`），首次启动自动注册为默认通用检测模型，模型类别为**中文 80 类**，报警快照与界面类别显示全部中文化。
-  - **训练框架**：D-FINE 模型基于我们的 **ytstudio 训练框架**（`Train_DFINE`）训练，支持 N/S/M/X 多档位模型的训练与自定义数据集微调，训练产物可一键导出为静态 ONNX 与 OpenVINO IR（fp32），直接部署到 rebucca 使用。如需用自己的数据训练专属 D-FINE 模型，导出后在小模型页上传即可。
+  - **训练框架**：D-FINE 模型基于我们的 **ytstudio 训练框架**（`Train_DFINE`）训练，支持 N/S/M/X 多档位模型的训练与自定义数据集微调，训练产物可一键导出为静态 ONNX 与 OpenVINO IR（fp32），直接部署到 aivab 使用。如需用自己的数据训练专属 D-FINE 模型，导出后在小模型页上传即可。
 - **报警可靠性：快照与报警原子化**
   - 报警快照生成失败时不再写入无快照的「空报警」——每一条报警记录必有快照依据，报警记录的可靠性大幅提升。
 - **报警频率严格跟随检测频率（重要治理）**
@@ -193,13 +193,13 @@ python manage.py runserver 0.0.0.0:10001
 
 ## 开源协议与第三方依赖说明
 
-rebucca **全部源代码以 MIT License 开源**，可自由使用、修改、分发（含商用）。
+aivab **全部源代码以 MIT License 开源**，可自由使用、修改、分发（含商用）。
 
 本项目在运行时聚合若干第三方组件，各自遵循其许可，使用者需自行遵守：
 
 | 组件 | 用途 | 许可 |
 |------|------|------|
-| rebucca 源代码 | 平台本体 | MIT |
+| aivab 源代码 | 平台本体 | MIT |
 | ONNX Runtime | ONNX 模型推理 | MIT |
 | OpenVINO | OpenVINO 模型推理 | Apache-2.0 |
 | D-FINE 算法框架 | 实时端到端检测（代码与官方权重） | Apache-2.0 |
@@ -207,7 +207,7 @@ rebucca **全部源代码以 MIT License 开源**，可自由使用、修改、�
 | ZLMediaKit 等 | 流媒体（`zlm/`） | MIT（见 `zlm/THIRD_PARTY_LICENSES`） |
 | PyTorch / OpenCV / Django 等 | 基础依赖 | BSD / Apache 等宽松许可 |
 
-- **YOLO-PyTorch 引擎**依赖 Ultralytics（AGPL-3.0）：若将其用于商业用途（闭源产品、私有部署、SaaS、边缘/嵌入式设备等），须遵守 Ultralytics 许可条款或购买其 Enterprise License；rebucca 的 MIT 许可不覆盖该部分义务。如需完全规避 AGPL，请改用 ONNX / OpenVINO 引擎。
+- **YOLO-PyTorch 引擎**依赖 Ultralytics（AGPL-3.0）：若将其用于商业用途（闭源产品、私有部署、SaaS、边缘/嵌入式设备等），须遵守 Ultralytics 许可条款或购买其 Enterprise License；aivab 的 MIT 许可不覆盖该部分义务。如需完全规避 AGPL，请改用 ONNX / OpenVINO 引擎。
 - **模型权重**：仓库内置示例权重（`static/upload/weight/`），其许可由提供方负责；Ultralytics 预训练权重（`*.pt`）受 AGPL / 企业许可约束。
-- **版本检测（唯一对外网络请求）**：rebucca 会在打开「版本」页或控制台主页时，向官网 `http://www.yuturuishi.com/api/rebucca/checkVersion` 发起一次版本检测请求，用于提示新版本。请求仅包含版本号、操作系统与运行环境信息（主机名、系统版本、IP、运行时长等），**不含任何视频、账号、录像等业务数据**。原先的周期性心跳上报已移除。如不想发起该请求，可在网络层面拦截。
-- **免责**：使用者应自行确保部署环境、所用模型与数据的合法性。rebucca 按「现状」提供，不作任何担保。
+- **版本检测（唯一对外网络请求）**：aivab 会在打开「版本」页或控制台主页时，向官网 `http://www.yuturuishi.com/api/aivab/checkVersion` 发起一次版本检测请求，用于提示新版本。请求仅包含版本号、操作系统与运行环境信息（主机名、系统版本、IP、运行时长等），**不含任何视频、账号、录像等业务数据**。原先的周期性心跳上报已移除。如不想发起该请求，可在网络层面拦截。
+- **免责**：使用者应自行确保部署环境、所用模型与数据的合法性。aivab 按「现状」提供，不作任何担保。

@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 import os
 import time
 import threading
@@ -27,7 +27,7 @@ def _get_code_lock(code):
             _code_locks[code] = threading.Lock()
         return _code_locks[code]
 
-# （内部调用，无需国际化）被rebucca调用，用于修改流（主要是国标等协议）
+# （内部调用，无需国际化）被aivab调用，用于修改流（主要是国标等协议）
 def api_on_media_update_stream(request):
     ret = False
     msg = "unknown error"
@@ -186,7 +186,7 @@ def api_on_media_delete_stream(request):
         g_logger.warning("InnerView.api_on_media_delete_stream() res=%s" % str(res))
     return f_responseJson(res)
 
-# （内部调用，无需国际化）被rebucca_zlm调用，用于实时获得推流信息
+# （内部调用，无需国际化）被aivab_zlm调用，用于实时获得推流信息
 def api_on_publish(request):
     # ZLMediaKit Hook https://github.com/ZLMediaKit/ZLMediaKit/wiki/MediaServer%E6%94%AF%E6%8C%81%E7%9A%84HTTP-HOOK-API
 
@@ -274,7 +274,7 @@ def api_on_publish(request):
 
     return f_responseJson(res)
 
-# （内部调用，无需国际化）被rebucca_zlm调用，用于实时获得not found的流信息
+# （内部调用，无需国际化）被aivab_zlm调用，用于实时获得not found的流信息
 def api_on_stream_not_found(request):
     # ZLMediaKit Hook https://github.com/ZLMediaKit/ZLMediaKit/wiki/MediaServer%E6%94%AF%E6%8C%81%E7%9A%84HTTP-HOOK-API
     ret = False

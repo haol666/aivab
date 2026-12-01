@@ -347,7 +347,7 @@
         "label_proxy": "프록시",
         "label_media_exe": "ZLM 실행 파일 경로",
         "label_media_config": "ZLM 설정 파일",
-        "label_auto_start_media": "Rebucca와 함께 시작",
+        "label_auto_start_media": "Aivab와 함께 시작",
         "hint_auto_start_media": "디버깅 시 비활성화, 대시보드에서 수동 시작",
         "label_analysis_fps": "디코딩 목표 FPS",
         "label_conf_threshold": "신뢰도 임계값",

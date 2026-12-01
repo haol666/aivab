@@ -32,7 +32,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='rebucca_admin',
+    name='aivab_admin',
     icon='logo.png',
     debug=False,
     bootloader_ignore_signals=False,

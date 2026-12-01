@@ -347,7 +347,7 @@
         "label_proxy": "Proxy",
         "label_media_exe": "Ruta del ejecutable ZLM",
         "label_media_config": "Archivo de configuración ZLM",
-        "label_auto_start_media": "Iniciar con Rebucca",
+        "label_auto_start_media": "Iniciar con Aivab",
         "hint_auto_start_media": "Desactivar para depuración; iniciar manualmente desde el panel",
         "label_analysis_fps": "FPS objetivo de decodificación",
         "label_conf_threshold": "Umbral de confianza",

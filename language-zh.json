@@ -361,7 +361,7 @@
         "label_proxy": "代理",
         "label_media_exe": "ZLM 程序路径",
         "label_media_config": "ZLM 配置文件",
-        "label_auto_start_media": "随 Rebucca 自启",
+        "label_auto_start_media": "随 Aivab 自启",
         "hint_auto_start_media": "调试时可关闭，改在控制面板手动启动",
         "label_analysis_fps": "解码目标 FPS",
         "label_conf_threshold": "置信度阈值",

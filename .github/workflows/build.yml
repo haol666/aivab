@@ -114,12 +114,12 @@ jobs:
       - name: 打包源码产物
         run: |
           mkdir -p dist
-          git archive --format=zip -o "dist/rebucca-clean-${GITHUB_SHA::8}.zip" HEAD
+          git archive --format=zip -o "dist/aivab-clean-${GITHUB_SHA::8}.zip" HEAD
           cd dist && sha256sum ./*.zip | tee SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rebucca-clean-src-${{ github.sha }}
+          name: aivab-clean-src-${{ github.sha }}
           path: dist/
           retention-days: 14
 
@@ -136,25 +136,25 @@ jobs:
 
       - name: 构建镜像
         run: |
-          docker buildx build --load -t rebucca-clean:${{ github.sha }} .
+          docker buildx build --load -t aivab-clean:${{ github.sha }} .
 
       - name: 启动冒烟
         run: |
           set -e
-          docker run -d --name rebucca-smoke -p 10001:10001 -p 10002:10002 rebucca-clean:${{ github.sha }}
+          docker run -d --name aivab-smoke -p 10001:10001 -p 10002:10002 aivab-clean:${{ github.sha }}
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10001/ || true)
             echo "probe #$i -> $code"
             if [ "$code" = "200" ] || [ "$code" = "302" ]; then break; fi
             sleep 2
           done
-          docker logs --tail 80 rebucca-smoke
+          docker logs --tail 80 aivab-smoke
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10001/)
           echo "final status: $code"
           [ "$code" = "200" ] || [ "$code" = "302" ]
 
           # 诊断：直接在容器内调用管理器的 start()，打印真实失败原因
-          docker exec rebucca-smoke python -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE','framework.settings'); django.setup(); from app.utils.MediaServerManager import get_media_server_manager as g; m=g(); print('STATUS:', m.status()); r=m.start(); print('START:', r); print('STATUS2:', m.status())" 2>&1 | tail -20 || true
+          docker exec aivab-smoke python -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE','framework.settings'); django.setup(); from app.utils.MediaServerManager import get_media_server_manager as g; m=g(); print('STATUS:', m.status()); r=m.start(); print('START:', r); print('STATUS2:', m.status())" 2>&1 | tail -20 || true
 
           # ZLMediaKit 自检：容器内媒体服务（HTTP API 10002）必须能应答
           zcode=000
@@ -165,18 +165,18 @@ jobs:
             if [ "$zcode" = "200" ]; then break; fi
             sleep 2
           done
-          docker exec rebucca-smoke sh -c "ls -l zlm/bin.x86.gcc9.4/ && (head -3 log/*.log 2>/dev/null || true)" || true
+          docker exec aivab-smoke sh -c "ls -l zlm/bin.x86.gcc9.4/ && (head -3 log/*.log 2>/dev/null || true)" || true
           [ "$zcode" = "200" ] || { echo "::error::容器内 ZLMediaKit 未就绪"; exit 1; }
 
       - name: 导出镜像
         run: |
           mkdir -p dist
-          docker save rebucca-clean:${{ github.sha }} | gzip > "dist/rebucca-clean-image-${GITHUB_SHA::8}.tar.gz"
+          docker save aivab-clean:${{ github.sha }} | gzip > "dist/aivab-clean-image-${GITHUB_SHA::8}.tar.gz"
           ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rebucca-clean-image-${{ github.sha }}
+          name: aivab-clean-image-${{ github.sha }}
           path: dist/*.tar.gz
           retention-days: 7
 
@@ -256,18 +256,18 @@ jobs:
             find "$ZLM_SRC" -maxdepth 6 -name MediaServer -type f | head
             exit 1
           fi
-          cp "$BIN" /tmp/rebucca_zlm
-          strip /tmp/rebucca_zlm || true
-          ls -l /tmp/rebucca_zlm
+          cp "$BIN" /tmp/aivab_zlm
+          strip /tmp/aivab_zlm || true
+          ls -l /tmp/aivab_zlm
           echo "--- NEEDED ---"
-          readelf -d /tmp/rebucca_zlm | grep NEEDED
-          if readelf -d /tmp/rebucca_zlm | grep -qE "libssl|libcrypto"; then
+          readelf -d /tmp/aivab_zlm | grep NEEDED
+          if readelf -d /tmp/aivab_zlm | grep -qE "libssl|libcrypto"; then
             echo "::error::仍动态链接 OpenSSL"; exit 1
           fi
           echo "--- OpenSSL 版本字符串 ---"
-          strings -a /tmp/rebucca_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+" || echo "(未匹配到版本串，需看 NEEDED 判断)"
+          strings -a /tmp/aivab_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+" || echo "(未匹配到版本串，需看 NEEDED 判断)"
           echo "--- ldd ---"
-          if ldd /tmp/rebucca_zlm | grep -qiE "ssl|crypto"; then
+          if ldd /tmp/aivab_zlm | grep -qiE "ssl|crypto"; then
             echo "::error::ldd 仍出现 openssl"; exit 1
           fi
           echo "静态 OpenSSL 校验通过"
@@ -278,11 +278,11 @@ jobs:
           WORK="$RUNNER_TEMP/zlm-smoke"
           rm -rf "$WORK"; mkdir -p "$WORK"
           cp -r "$GITHUB_WORKSPACE/zlm/bin.x86.gcc9.4/." "$WORK/"
-          cp /tmp/rebucca_zlm "$WORK/rebucca_zlm"
+          cp /tmp/aivab_zlm "$WORK/aivab_zlm"
           cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$WORK/" 2>/dev/null || true
-          chmod +x "$WORK/rebucca_zlm"
+          chmod +x "$WORK/aivab_zlm"
           cd "$WORK"
-          timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
+          timeout 20 ./aivab_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
           echo "--- zlm.log (head 40) ---"
           head -40 zlm.log
           grep -qiE "MediaServer|rtsp|rtmp|listen|启动|开始" zlm.log || { echo "::error::冒烟日志无启动迹象"; exit 1; }
@@ -294,8 +294,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B zlm/rebuild-x86
           D="zlm/bin.x86.gcc9.4"
-          cp /tmp/rebucca_zlm "$D/rebucca_zlm"
-          chmod +x "$D/rebucca_zlm"
+          cp /tmp/aivab_zlm "$D/aivab_zlm"
+          chmod +x "$D/aivab_zlm"
           cp /usr/lib/x86_64-linux-gnu/libsrtp2.so.1 "$D/libsrtp2.so.1"
           git rm -f --ignore-unmatch "$D/libssl.so.1.1" "$D/libcrypto.so.1.1"
           printf 'ZLMediaKit(%s) build, OpenSSL %s static, glibc>=2.35\n' "$ZLM_COMMIT" "$OPENSSL_VER" > "$D/version.txt"
@@ -307,13 +307,13 @@ jobs:
       - name: 产物存档
         run: |
           mkdir -p dist
-          sha256sum /tmp/rebucca_zlm | tee dist/zlm.sha256.txt
+          sha256sum /tmp/aivab_zlm | tee dist/zlm.sha256.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: zlm-rebuilt-${{ github.sha }}
           path: |
-            /tmp/rebucca_zlm
+            /tmp/aivab_zlm
             dist/zlm.sha256.txt
           retention-days: 14
   zlm-rebuild-arm:
@@ -394,18 +394,18 @@ jobs:
             find "$ZLM_SRC" -maxdepth 6 -name MediaServer -type f | head
             exit 1
           fi
-          cp "$BIN" /tmp/rebucca_zlm
-          strip /tmp/rebucca_zlm || true
-          ls -l /tmp/rebucca_zlm
+          cp "$BIN" /tmp/aivab_zlm
+          strip /tmp/aivab_zlm || true
+          ls -l /tmp/aivab_zlm
           echo "--- NEEDED ---"
-          readelf -d /tmp/rebucca_zlm | grep NEEDED
-          if readelf -d /tmp/rebucca_zlm | grep -qE "libssl|libcrypto"; then
+          readelf -d /tmp/aivab_zlm | grep NEEDED
+          if readelf -d /tmp/aivab_zlm | grep -qE "libssl|libcrypto"; then
             echo "::error::仍动态链接 OpenSSL"; exit 1
           fi
           echo "--- OpenSSL 版本字符串 ---"
-          strings -a /tmp/rebucca_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+" || echo "(未匹配到版本串，需看 NEEDED 判断)"
+          strings -a /tmp/aivab_zlm | grep -m3 -E "OpenSSL 3\.[0-9]+\.[0-9]+" || echo "(未匹配到版本串，需看 NEEDED 判断)"
           echo "--- ldd ---"
-          if ldd /tmp/rebucca_zlm | grep -qiE "ssl|crypto"; then
+          if ldd /tmp/aivab_zlm | grep -qiE "ssl|crypto"; then
             echo "::error::ldd 仍出现 openssl"; exit 1
           fi
           echo "静态 OpenSSL 校验通过"
@@ -416,11 +416,11 @@ jobs:
           WORK="$RUNNER_TEMP/zlm-smoke"
           rm -rf "$WORK"; mkdir -p "$WORK"
           cp -r "$GITHUB_WORKSPACE/zlm/bin.arm.gcc9.4/." "$WORK/"
-          cp /tmp/rebucca_zlm "$WORK/rebucca_zlm"
+          cp /tmp/aivab_zlm "$WORK/aivab_zlm"
           cp /usr/lib/aarch64-linux-gnu/libsrtp2.so.1 "$WORK/" 2>/dev/null || true
-          chmod +x "$WORK/rebucca_zlm"
+          chmod +x "$WORK/aivab_zlm"
           cd "$WORK"
-          timeout 20 ./rebucca_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
+          timeout 20 ./aivab_zlm -c ./config.ini -l 1 > zlm.log 2>&1 || true
           echo "--- zlm.log (head 40) ---"
           head -40 zlm.log
           grep -qiE "MediaServer|rtsp|rtmp|listen|启动|开始" zlm.log || { echo "::error::冒烟日志无启动迹象"; exit 1; }
@@ -432,8 +432,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B zlm/rebuild-arm
           D="zlm/bin.arm.gcc9.4"
-          cp /tmp/rebucca_zlm "$D/rebucca_zlm"
-          chmod +x "$D/rebucca_zlm"
+          cp /tmp/aivab_zlm "$D/aivab_zlm"
+          chmod +x "$D/aivab_zlm"
           cp /usr/lib/aarch64-linux-gnu/libsrtp2.so.1 "$D/libsrtp2.so.1"
           git rm -f --ignore-unmatch "$D/libssl.so.1.1" "$D/libcrypto.so.1.1"
           printf 'ZLMediaKit(%s) build, OpenSSL %s static, glibc>=2.35\n' "$ZLM_COMMIT" "$OPENSSL_VER" > "$D/version.txt"
@@ -445,12 +445,12 @@ jobs:
       - name: 产物存档
         run: |
           mkdir -p dist
-          sha256sum /tmp/rebucca_zlm | tee dist/zlm.sha256.txt
+          sha256sum /tmp/aivab_zlm | tee dist/zlm.sha256.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: zlm-rebuilt-${{ github.sha }}
           path: |
-            /tmp/rebucca_zlm
+            /tmp/aivab_zlm
             dist/zlm.sha256.txt
           retention-days: 14

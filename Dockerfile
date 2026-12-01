@@ -1,4 +1,4 @@
-# rebucca 合规分支镜像
+# aivab 合规分支镜像
 # 基础镜像 python:3.10-slim（Debian），仅安装宽松许可依赖
 FROM python:3.10-slim
 
@@ -6,7 +6,7 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     TZ=Asia/Shanghai
 
-WORKDIR /opt/rebucca
+WORKDIR /opt/aivab
 
 # fonts-noto-cjk 为 SIL OFL 1.1 中文字体：报警快照中文标签依赖它，
 # 本仓库不再内置任何字体文件（原 static/fonts/tsimhei.ttf 为商业字体，已移除）。

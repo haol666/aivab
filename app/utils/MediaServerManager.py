@@ -1,8 +1,8 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
-"""ZLMediaKit (rebucca_zlm) 进程管理 — 启动/停止/重启/状态查询。"""
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
+"""ZLMediaKit (aivab_zlm) 进程管理 — 启动/停止/重启/状态查询。"""
 import logging
 import os
 import platform
@@ -39,7 +39,7 @@ class MediaServerManager(object):
             base = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         if sys.platform == "win32":
             d = os.path.join(base, "zlm", "bin.x86.windows10")
-            return os.path.join(d, "rebucca_zlm.exe"), os.path.join(d, "config.ini")
+            return os.path.join(d, "aivab_zlm.exe"), os.path.join(d, "config.ini")
         machine = (platform.machine() or "").lower()
         if machine in ("aarch64", "arm64"):
             order = ("bin.arm.gcc9.4", "bin.x86.gcc9.4")
@@ -47,17 +47,17 @@ class MediaServerManager(object):
             order = ("bin.x86.gcc9.4", "bin.arm.gcc9.4")
         for sub in order:
             d = os.path.join(base, "zlm", sub)
-            exe = os.path.join(d, "rebucca_zlm")
+            exe = os.path.join(d, "aivab_zlm")
             if os.path.isfile(exe):
                 return exe, os.path.join(d, "config.ini")
         d = os.path.join(base, "zlm", "bin.x86.gcc9.4")
-        return os.path.join(d, "rebucca_zlm"), os.path.join(d, "config.ini")
+        return os.path.join(d, "aivab_zlm"), os.path.join(d, "config.ini")
 
     @staticmethod
     def _exe_usable(exe):
         """当前平台能否真正执行该文件。
 
-        注意：仓库里同时存在 Windows 版 bin.x86.windows10/rebucca_zlm.exe，
+        注意：仓库里同时存在 Windows 版 bin.x86.windows10/aivab_zlm.exe，
         在 Linux 上 os.path.isfile() 为 True 但无法执行（PE 文件），
         因此必须按平台排除 .exe 等非本平台产物。
         """

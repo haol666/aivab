@@ -347,7 +347,7 @@
         "label_proxy": "Proxy",
         "label_media_exe": "Đường dẫn ZLM",
         "label_media_config": "Tệp cấu hình ZLM",
-        "label_auto_start_media": "Khởi động cùng Rebucca",
+        "label_auto_start_media": "Khởi động cùng Aivab",
         "hint_auto_start_media": "Tắt khi gỡ lỗi; khởi động thủ công từ bảng điều khiển",
         "label_analysis_fps": "FPS giải mã mục tiêu",
         "label_conf_threshold": "Ngưỡng tin cậy",

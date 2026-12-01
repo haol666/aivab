@@ -1,8 +1,8 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
-"""Rebucca · 布控管理 Web 层
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
+"""Aivab · 布控管理 Web 层
 
 页面：
 - /control/index            布控管理（按摄像头绘制多边形区域）
