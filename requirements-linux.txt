@@ -1,4 +1,4 @@
-# rebucca 依赖清单 —— 全部为 MIT / Apache-2.0 / BSD 等宽松许可
+# aivab 依赖清单 —— 全部为 MIT / Apache-2.0 / BSD 等宽松许可
 # 本清单已移除 Ultralytics(AGPL-3.0) 与 PyTorch 推理链：
 #   检测统一走 ONNX Runtime(MIT) / OpenVINO(Apache-2.0) + D-FINE(Apache-2.0)
 # 注意：pyinstaller 本体为 GPL-2.0-or-later + bootloader 例外，打包产物可按任意许可分发；

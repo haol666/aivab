@@ -1,8 +1,8 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
-"""ZLMediaKit (rebucca_zlm) 进程管理 — 启动/停止/重启/状态查询。"""
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
+"""ZLMediaKit (aivab_zlm) 进程管理 — 启动/停止/重启/状态查询。"""
 import logging
 import os
 import subprocess

@@ -1,8 +1,8 @@
 # 许可合规改造说明（Compliance Branch）
 
-本分支基于上游 `rebucca`（MIT）做**许可合规化改造**，目标：交付物中不含任何 AGPL / GPL 传染性组件，不含未授权商业字体，可直接用于闭源交付与政企私有化部署。
+本分支基于上游 `aivab`（MIT）做**许可合规化改造**，目标：交付物中不含任何 AGPL / GPL 传染性组件，不含未授权商业字体，可直接用于闭源交付与政企私有化部署。
 
-上游仓库：`https://github.com/yuturuishi/rebucca`　｜　本改造：`haol666/rebucca` 分支 `compliance/mit-clean`
+上游仓库：`https://github.com/haol666/aivab`　｜　本改造：`haol666/aivab` 分支 `compliance/mit-clean`
 
 ---
 
@@ -57,7 +57,7 @@ apt-get install -y fonts-noto-cjk
 | **FFmpeg** | 代码按 PATH 调用。**不要**把带 `--enable-gpl` 的构建随镜像/安装包分发；Dockerfile 中用 Debian 发行版 ffmpeg，需随镜像提供其源码获取途径（Debian 源站） |
 | `pyinstaller` GPL-2.0 + bootloader 例外 | 保留可用；不能接受则改 Nuitka(Apache-2.0) 或 venv/容器部署 |
 | `config.json` 内 `safe` / `mediaSecret` 为固定值 | 属安全项非许可项，生产部署请改为随机值 |
-| 版本检查外联 `http://www.yuturuishi.com/api/rebucca/checkVersion` | 明文 HTTP 且上报主机名/IP；内网交付应拦截或留空该地址 |
+| 版本检查外联 `http://www.yuturuishi.com/api/aivab/checkVersion` | 明文 HTTP 且上报主机名/IP；内网交付应拦截或留空该地址 |
 | 默认账号 `admin/admin888` | 首次部署务必改密 |
 | 上游 `requirements` 锁定 `onnxruntime==1.30.0` **在 PyPI 不存在** | 实测 `pip install` 直接报 `No matching distribution found`（1.24+ 起不再提供 cp310 wheel）。本分支已改为 `onnxruntime==1.23.2`（Python 3.10 下最新稳定版）。若升级到 Python 3.12，可再提高到 1.32.x |
 
@@ -88,6 +88,6 @@ pip install pip-licenses && pip-licenses --format=csv --with-license-file > thir
 
 ## 7. 许可与归属
 
-- 上游代码版权归 `rebucca` 原作者，遵循 MIT；本分支的修改同样以 MIT 发布，保留原始版权声明。
+- 上游代码版权归 `aivab` 原作者，遵循 MIT；本分支的修改同样以 MIT 发布，保留原始版权声明。
 - 本分支删除的文件不改变上游仓库及原作者的权利主张。
 - 第三方组件义务见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

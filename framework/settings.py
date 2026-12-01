@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 """
 Django settings for framework project.
 
@@ -18,17 +18,17 @@ from pathlib import Path
 import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-PROJECT_UA = "rebucca"
-PROJECT_BUILT = "rebucca built on 2026/10/12"
+PROJECT_UA = "aivab"
+PROJECT_BUILT = "aivab built on 2026/10/12"
 PROJECT_VERSION = "1.006"
-PROJECT_FLAG = "rebucca" # rebucca
+PROJECT_FLAG = "aivab" # aivab
 PROJECT_ADMIN_START_TIMESTAMP = int(time.time()) # 软件启动时间戳（秒单位）
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'rebucca-insecure-oam*2x=@ynuv5w*&$*yc-1cjsku-b2@$x*t9!swd+n0glv76'
+SECRET_KEY = 'aivab-insecure-oam*2x=@ynuv5w*&$*yc-1cjsku-b2@$x*t9!swd+n0glv76'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # 本项目固定使用 Debug 模式：由 Django 内置 staticfiles 提供静态资源，不依赖 WhiteNoise
@@ -91,7 +91,7 @@ WSGI_APPLICATION = 'framework.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'rebucca.sqlite3',
+        'NAME': BASE_DIR / 'aivab.sqlite3',
         # SQLite 性能优化：见下方 connection_created 信号中的 PRAGMA 设置
         'OPTIONS': {
             'timeout': 20,  # Python 端连接超时（秒）
@@ -137,7 +137,7 @@ STATICFILES_DIRS = (
     os.path.join(BASE_DIR, "static"),
 )
 
-SESSION_COOKIE_NAME = 'RebuccaSessionID'
+SESSION_COOKIE_NAME = 'AivabSessionID'
 SESSION_EXPIRE_AT_BROWSER_CLOSE=False #会话cookie可以在用户浏览器中保持有效期  True：关闭浏览器则Cookie失效。
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # 防止暴力破解

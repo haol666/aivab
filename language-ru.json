@@ -347,7 +347,7 @@
         "label_proxy": "Прокси",
         "label_media_exe": "Путь к ZLM",
         "label_media_config": "Файл конфигурации ZLM",
-        "label_auto_start_media": "Запускать с Rebucca",
+        "label_auto_start_media": "Запускать с Aivab",
         "hint_auto_start_media": "Отключите для отладки; запуск вручную с панели",
         "label_analysis_fps": "Целевой FPS декодирования",
         "label_conf_threshold": "Порог уверенности",

@@ -61,4 +61,4 @@
 1. 本文件（`THIRD_PARTY_NOTICES.md`）；
 2. 各组件原始许可文本（`pip-licenses --with-license-file` 导出）；
 3. SBOM（推荐 SPDX 或 CycloneDX 格式，可用 `syft` 生成）；
-4. 修改声明：本仓库为上游 `rebucca`（MIT）的修改版本，修改内容见 `COMPLIANCE.md`。
+4. 修改声明：本仓库为上游 `aivab`（MIT）的修改版本，修改内容见 `COMPLIANCE.md`。

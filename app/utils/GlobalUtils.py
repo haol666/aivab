@@ -1,7 +1,7 @@
 # 官网：https://www.yuturuishi.com
 # 微信：yuturuishi
-# gitee开源地址：https://gitee.com/yuturuishi/rebucca
-# github开源地址：https://github.com/yuturuishi/rebucca
+# gitee开源地址：https://gitee.com/yuturuishi/aivab
+# github开源地址：https://github.com/haol666/aivab
 import os
 import time
 import json
@@ -34,7 +34,7 @@ __log_dir = os.path.join(BASE_DIR, "log")
 if not os.path.exists(__log_dir):
     os.makedirs(__log_dir)
 
-__log_name = "%s%s.log" % ("rebucca", datetime.now().strftime("%Y%m%d-%H%M%S"))
+__log_name = "%s%s.log" % ("aivab", datetime.now().strftime("%Y%m%d-%H%M%S"))
 g_logger = CreateLogger(filepath=os.path.join(__log_dir, __log_name),
                         is_show_console=False,
                         log_debug=g_config.logDebug)
@@ -304,7 +304,7 @@ class CheckServerUtils():
         try:
             servicesHost = "http://www.yuturuishi.com"  # 服务地址（不对外）
 
-            url = "%s/api/rebucca/checkVersion" % servicesHost
+            url = "%s/api/aivab/checkVersion" % servicesHost
             osSystem = OSSystem()
             machine_cpu = osSystem.getMachineCpu()
 
@@ -321,7 +321,7 @@ class CheckServerUtils():
                 "flag": PROJECT_FLAG,
                 "version": PROJECT_VERSION,
                 "machineMacs": machineMacs,
-                "finger": "rebucca",
+                "finger": "aivab",
                 "msgs": [],
                 "runInfo": runInfo,
                 "machine_cpu": machine_cpu,

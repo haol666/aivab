@@ -1,12 +1,12 @@
 /*
  * 官网：https://www.yuturuishi.com
  * 微信：yuturuishi
- * gitee开源地址：https://gitee.com/yuturuishi/rebucca
- * github开源地址：https://github.com/yuturuishi/rebucca
+ * gitee开源地址：https://gitee.com/yuturuishi/aivab
+ * github开源地址：https://github.com/haol666/aivab
  */
 
 /* ==========================================================================
-   rebucca Admin · 新版 UI 核心 JS
+   aivab Admin · 新版 UI 核心 JS
    ========================================================================== */
 
 /* ---------- 多语言翻译函数 ---------- */
@@ -277,7 +277,7 @@ function showEmpty(container, msg) {
 }
 
 /* ---------- 侧边栏折叠 / 展开 ---------- */
-var SIDEBAR_STORAGE_KEY = 'rebucca_sidebar_expanded';
+var SIDEBAR_STORAGE_KEY = 'aivab_sidebar_expanded';
 
 function isSidebarExpanded() {
     return document.documentElement.classList.contains('sidebar-expanded');
